@@ -352,11 +352,6 @@ details:not([open]) + .maker {
   color: var(--muted);
   font-size: 0.875rem;
 }
-@media (prefers-color-scheme: dark) {
-  .brand img {
-    filter: brightness(0) invert(1);
-  }
-}
 .sr-only {
   position: absolute;
   width: 1px;
