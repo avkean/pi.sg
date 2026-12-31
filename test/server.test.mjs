@@ -311,34 +311,22 @@ test('preview pages show the real host, escape URL text, and work without script
   assert.equal(Number(head.headers['content-length']), response.body.length);
 });
 
-test('malformed raw paths, queries, corruption and unsupported schemes return the fixed invalid page', async () => {
+test('malformed raw paths, corruption and unsupported schemes return the fixed invalid page', async () => {
   const invalidPage = await readFile(
     new URL('../public/invalid.html', import.meta.url)
   );
   const payload = pi.encode('https://github.com/example/project/issues/12345', {
     origin: running.origin
   }).payload;
-  const escaped = (value) =>
-    [...value]
-      .map((character) =>
-        [...new TextEncoder().encode(character)]
-          .map((byte) => '%' + byte.toString(16).padStart(2, '0'))
-          .join('')
-      )
-      .join('');
   const paths = [
     '/abcde',
     '/AAAAAA',
     '/' + 'A'.repeat(8193),
     '/Pbad-link',
-    '/' + payload + '?',
-    '/' + payload + '?x=1',
     '/' + payload + '#fragment',
     '/' + payload + '/',
     '/' + payload + '=',
     '/' + payload + '%41',
-    '/' + escaped(payload),
-    '/' + escaped(toDense(payload)),
     '/' + payload + 'A',
     '/' + payload.slice(0, -2),
     '/' +
@@ -352,8 +340,8 @@ test('malformed raw paths, queries, corruption and unsupported schemes return th
     '/~~',
     '/' + payload + '~~',
     '/' + payload + '~A',
-    '/' + payload + '%7E',
-    '/' + payload + '~?x=1',
+    '/' + payload + '%3Fx=1',
+    '/' + payload + '%2540',
     '/' + payload + '~/',
     '/' + legacyDeflate('javascript:alert(1)') + '~',
     '/' + legacyDeflate('file:///etc/passwd') + '~',
@@ -371,6 +359,84 @@ test('malformed raw paths, queries, corruption and unsupported schemes return th
     headers: { 'Accept-Encoding': 'identity;q=0, *;q=0' }
   });
   assert.equal(unacceptable.status, 400);
+});
+
+test('added queries and escaped spellings open the same preview', async () => {
+  const input =
+    'https://github.com/example/project/issues/12345%2f?utm_source=keep&x=1&x=2#end';
+  const { payload } = pi.encode(input, { origin: running.origin });
+  const escaped = (value) =>
+    value.replace(
+      /[^]/g,
+      (character) => '%' + character.charCodeAt(0).toString(16)
+    );
+  const plain = await request('/' + payload);
+  checkPreview(plain, input);
+  for (const suffix of [
+    '?',
+    '?fbclid=abc',
+    '?utm_source=%22%3E%3Cscript%3E&url=https://evil.example/#x~',
+    '~?x=1',
+    '%7E',
+    '?x=' + 'a'.repeat(9000)
+  ]) {
+    for (const spelling of [
+      payload,
+      escaped(payload),
+      toDense(payload),
+      escaped(toDense(payload)),
+      encodeURIComponent(toDenseWide(payload))
+    ]) {
+      const path = '/' + spelling + suffix;
+      const response = await request(path, {
+        headers: { 'If-None-Match': '*' }
+      });
+      checkPreview(response, input);
+      assert.deepEqual(response.body, plain.body);
+      assert.equal(response.headers.etag, undefined);
+    }
+  }
+});
+
+test('every saved mixed link opens the same with an added query', async () => {
+  const fixtures = JSON.parse(
+    await readFile(new URL('fixtures/mixed-links.json', import.meta.url))
+  );
+  for (const { ascii, unicode } of fixtures) {
+    for (const path of ['/' + ascii, '/' + encodeURIComponent(unicode)]) {
+      const plain = await request(path);
+      const tagged = await request(path + '?fbclid=IwAR0x_y-z&utm_source=a');
+      assert.equal(plain.status, 200);
+      assert.equal(tagged.status, 200);
+      assert.deepEqual(tagged.body, plain.body);
+    }
+  }
+});
+
+test('links with escaped punctuation open the same preview', async () => {
+  const link = '/@-1_Ii7EY85A3m68@vD4NlAQ_yYjUmS_fIL';
+  const plain = await request(link);
+  checkPreview(plain, 'https://startup-check.invalid/q7V9_wX3?x=001#Z');
+  for (const suffix of ['', '?fbclid=abc']) {
+    const response = await request(link.replaceAll('@', '%40') + suffix);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, plain.body);
+  }
+});
+
+test('the homepage ignores an added query and keeps its caching', async () => {
+  const plain = await request('/');
+  for (const path of ['/?', '/?utm_source=x&fbclid=abc']) {
+    const response = await request(path);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, plain.body);
+    for (const field of ['etag', 'cache-control', 'vary'])
+      assert.equal(response.headers[field], plain.headers[field]);
+    const cached = await request(path, {
+      headers: { 'If-None-Match': plain.headers.etag }
+    });
+    assert.equal(cached.status, 304);
+  }
 });
 
 test('only exact static routes are exposed; private files and raw traversal are rejected', async () => {

@@ -2,7 +2,7 @@
 
 Pi stores the destination in the link, not in a database. Decoding must recover the original URL byte for byte. The confirmation page uses normal URL serialization when it shows and opens the destination.
 
-Every encoded link opens a confirmation page. A single literal `~` after the payload remains accepted for links made by older versions, but it no longer changes the behavior. The suffix is outside the encoded data. Only the server strips it before decoding, so codecs and their checksums are unchanged. The page shows the serialized address without fetching it and works without JavaScript.
+Every encoded link opens a confirmation page. A single `~` after the payload remains accepted for links made by older versions, but it no longer changes the behavior. The suffix is outside the encoded data. Only the server strips it before decoding, so codecs and their checksums are unchanged. The server also undoes percent escapes in the path, so `%40` means `@`, and ignores a query added after the payload, such as `?utm_source=x`. The query never becomes part of the destination. The page shows the serialized address without fetching it and works without JavaScript.
 
 ## Compatibility
 

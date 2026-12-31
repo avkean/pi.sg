@@ -184,7 +184,6 @@ test('damaged, mixed and invalid escaped payloads cannot enter another route', a
     '/' + encodeURIComponent(damaged),
     '/' + encodeURIComponent(result.payload + '/health'),
     '/' + encodeURIComponent(result.payload + 'A'),
-    '/' + encodeURIComponent(result.payload) + '?x=1',
     '/%41%41%41%41%41%41',
     '/%2Fhealth',
     '/%252Fhealth',

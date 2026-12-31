@@ -219,7 +219,10 @@ export async function serve({
     ) {
       return send(req, res, 200, 'Local test destination reached.');
     }
-    const descriptor = routes.get(raw);
+    // Apps add tracking queries to shared links. Pi ignores them completely:
+    // the destination comes only from the path.
+    const path = raw.split('?', 1)[0];
+    const descriptor = routes.get(path === '/' ? path : raw);
     if (descriptor) {
       try {
         return await sendAsset(
@@ -235,27 +238,15 @@ export async function serve({
         });
       }
     }
-    if (typeof raw !== 'string' || raw[0] !== '/' || raw.length > 8193) {
+    if (path[0] !== '/' || path.length > 8193) return invalid(req, res);
+    let payload;
+    try {
+      payload = decodeURIComponent(path.slice(1));
+    } catch {
       return invalid(req, res);
     }
-    const marked = raw.endsWith('~');
-    const encoded = raw.slice(1, marked ? -1 : undefined);
-    if (!encoded || /[/?#\\]/.test(encoded)) return invalid(req, res);
-    let payload = encoded;
-    if (encoded.includes('%')) {
-      try {
-        if (!/^(?:%[A-Fa-f0-9]{2})+$/.test(encoded)) return invalid(req, res);
-        payload = decodeURIComponent(encoded);
-        if (
-          !payload.isWellFormed() ||
-          !/[^\x00-\x7f]/.test(payload) ||
-          /[%/?#\\]/.test(payload)
-        )
-          return invalid(req, res);
-      } catch {
-        return invalid(req, res);
-      }
-    }
+    if (payload.endsWith('~')) payload = payload.slice(0, -1);
+    if (!payload || /[%/?#\\]/.test(payload)) return invalid(req, res);
 
     const controller = new AbortController();
     const disconnected = () => {
