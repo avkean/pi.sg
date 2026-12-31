@@ -442,6 +442,23 @@ test('request headers are capped at 16 KiB and protocol upgrades are rejected', 
   assert.match(upgrade, /^HTTP\/1\.1 400 /);
 });
 
+test('a client that resets an upgrade or CONNECT request cannot stop the server', async () => {
+  const { hostname, port } = new URL(running.origin);
+  const requests = [
+    'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: upgrade\r\nUpgrade: websocket\r\n\r\n',
+    'CONNECT example.com:443 HTTP/1.1\r\nHost: example.com\r\n\r\n'
+  ];
+  for (let i = 0; i < 100; i++) {
+    const socket = net.connect({ host: hostname, port: Number(port) });
+    socket.on('error', () => {});
+    await once(socket, 'connect');
+    socket.write(requests[i % 2]);
+    await delay(i % 3);
+    socket.resetAndDestroy();
+  }
+  assert.equal((await fetch(`${running.origin}/health`)).status, 200);
+});
+
 test('all allowlisted assets serve exact bytes, gzip and Brotli with appropriate caching', async () => {
   for (const [path, relative, type] of [
     ['/', '../public/index.html', 'text/html'],

@@ -288,7 +288,9 @@ export async function serve({
       maxHeaderSize: 16 * 1024,
       headersTimeout: 5000,
       requestTimeout: 5000,
-      keepAliveTimeout: 5000
+      keepAliveTimeout: 5000,
+      // Node only enforces the two limits above this often. The default is 30 s.
+      connectionsCheckingInterval: 1000
     },
     (req, res) => {
       handle(req, res).catch(() =>
@@ -298,6 +300,8 @@ export async function serve({
   );
 
   function rejectSocket(socket, status, message, headers = {}) {
+    // Node hands over CONNECT and upgrade sockets without an error listener.
+    socket.on('error', () => {});
     if (socket.destroyed || !socket.writable || socket.writableEnded) return;
     const body = Buffer.from(message);
     const fields = {

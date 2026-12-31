@@ -1,7 +1,7 @@
 {
 	# Even an encoded request path contains someone's destination.
 	log default {
-		exclude http.log.access http.log.error
+		exclude http.log.access http.log.error http.handlers.reverse_proxy
 	}
 }
 
