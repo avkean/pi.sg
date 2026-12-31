@@ -5,13 +5,13 @@ Deploy one Pi process behind HTTPS first. Keep the node port private, use the su
 ## Before launch
 
 - Build the container and check that it starts with its read-only filesystem. Check the health endpoint and clean shutdown.
-- Deploy the new image once with `PI_PREDICTION_ENCODE=0`. Verify that saved MIXFRAME links open correctly before the server creates any new ones. Then enable MIXFRAME in a second deployment.
+- Deploy a new format once with its encoder off. Check that its saved links open correctly before the server creates any new ones, then turn it on in a second deployment. `PI_PREDICTION_ENCODE` controls Mixed v1 and `PI_MIXED2_ENCODE` controls Mixed v2. Both are off unless set to `1`, so pass them on every deploy.
 - Verify the public origin, dense ASCII punctuation, long escaped Unicode paths, and mandatory previews through the actual proxy. Don't rewrite paths or cache link responses.
 - Test a burst of requests within the container limits. Check aggregate CPU, memory, latency, 429s, and 503s. Worker heap limits do not include native allocations.
 - Keep proxy and hosting logs free of request paths, bodies, and referrers. Encoded paths still contain the destination.
 - Confirm Bunny access logs and extended logs are off, log forwarding is disabled, and IP anonymisation is on.
 - Tag each release image before replacing it. Keep the previous image for rollback and preserve codec/model files indefinitely.
-- For a compression rollback, set `PI_PREDICTION_ENCODE=0` and recreate the app. This stops issuing mixed links while keeping their decoder. Keep the decoder-only image as the oldest rollback target because older images cannot open MIXFRAME links.
+- For a compression rollback, set `PI_PREDICTION_ENCODE=0` or `PI_MIXED2_ENCODE=0` and recreate the app. This stops issuing those links while keeping their decoder. Never roll back to an image without the decoder of a format that has issued links.
 
 ## Edge limits
 
@@ -34,20 +34,20 @@ Block direct access to the origin so the edge rules cannot be bypassed. Have Bun
 PI_RELEASE=$(git rev-parse --short=12 HEAD)
 docker build --pull --tag pi-compressor:$PI_RELEASE .
 
-PI_PREDICTION_ENCODE=0 PI_RELEASE=$PI_RELEASE docker compose \
+PI_PREDICTION_ENCODE=1 PI_MIXED2_ENCODE=0 PI_RELEASE=$PI_RELEASE docker compose \
   -f compose.yaml -f compose.proxy.yaml \
   up -d --no-build app
 ```
 
-Check `/health`, the homepage, and saved MIXFRAME links while encoding is off. If they work, enable the encoder without changing the image:
+Check `/health`, the homepage, and the links in `test/fixtures/mixed2-links.json` while the new encoder is off. If they work, turn it on without changing the image:
 
 ```sh
-PI_PREDICTION_ENCODE=1 PI_RELEASE=$PI_RELEASE docker compose \
+PI_PREDICTION_ENCODE=1 PI_MIXED2_ENCODE=1 PI_RELEASE=$PI_RELEASE docker compose \
   -f compose.yaml -f compose.proxy.yaml \
   up -d --no-build app
 ```
 
-Check both link formats, extra compression, and the destination preview. Keep this image as the oldest rollback target after it has issued MIXFRAME links.
+Check both link formats, extra compression, and the destination preview. Keep this image as the oldest rollback target after it has issued Mixed v2 links.
 
 ## Continuous integration
 

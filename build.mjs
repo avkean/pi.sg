@@ -26,7 +26,13 @@ if (
   (process.platform !== 'linux' || process.arch !== 'x64')
 )
   throw Error('The forced AVX2 backend requires Linux x64.');
-for (const name of ['context', 'neural', 'mixer']) {
+for (const [source, name] of [
+  ['predict/native/files', 'files'],
+  ['predict/native/context', 'context'],
+  ['predict/native/neural', 'neural'],
+  ['predict/native/mixer', 'mixer'],
+  ['mixed2/native/mixed2', 'mixed2']
+]) {
   execFileSync(
     process.env.CXX || 'c++',
     [
@@ -42,7 +48,7 @@ for (const name of ['context', 'neural', 'mixer']) {
         : ['-shared', '-fPIC']),
       '-I',
       headers,
-      fileURLToPath(new URL(`codecs/predict/native/${name}.cc`, root)),
+      fileURLToPath(new URL(`codecs/${source}.cc`, root)),
       '-o',
       fileURLToPath(new URL(`dist/${name}.node`, root))
     ],

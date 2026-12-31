@@ -8,9 +8,9 @@ import { isPredictionDeadline } from './deadline.mjs';
 
 const textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-export function createPredictor(shared) {
+export function createPredictor() {
   const { budget, domains, meta, language, nativeNeural } =
-    loadPredictionModels(shared);
+    loadPredictionModels();
   const neuralScratch = new Float64Array(257);
   const statistical = createDomains(domains, meta, language, 1024);
   const neural = createDomains(

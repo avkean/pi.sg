@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
-import { parentPort, workerData } from 'node:worker_threads';
+import { parentPort } from 'node:worker_threads';
 import { createDecoder } from './server-compressor.mjs';
 import { isPredictionDeadline } from '../codecs/predict/deadline.mjs';
 
 const model = await readFile(
   new URL('../models/context-v1.bin', import.meta.url)
 );
-const pi = createDecoder(model, workerData);
+const pi = createDecoder(model);
 pi.warmup();
 
 parentPort.on('message', ({ id, payload, timeoutMs }) => {

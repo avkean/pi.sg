@@ -1,0 +1,322 @@
+[
+  {
+    "input": "http://a",
+    "ascii": "B3Xu~y",
+    "unicode": "㥙ᒔᒸ"
+  },
+  {
+    "input": "https://a.co",
+    "ascii": "o&S~P4",
+    "unicode": "б雏"
+  },
+  {
+    "input": "https://example.com",
+    "ascii": "ttQ~J",
+    "unicode": "წ솉"
+  },
+  {
+    "input": "https://example.com/",
+    "ascii": "ttN~o",
+    "unicode": "წꑠ"
+  },
+  {
+    "input": "https://www.google.com/",
+    "ascii": "8~i@z",
+    "unicode": "ᕕ蝎"
+  },
+  {
+    "input": "https://x.com/a",
+    "ascii": "@sMdW~G",
+    "unicode": "ㄚ冦㧭"
+  },
+  {
+    "input": "https://localhost",
+    "ascii": "x~G$R+N",
+    "unicode": "І洠藓"
+  },
+  {
+    "input": "http://127.0.0.1:8080/status",
+    "ascii": "AF8;kBU4cs~G",
+    "unicode": "㐱䊿㬲ե䴠"
+  },
+  {
+    "input": "https://[2001:db8::1]:0443/a",
+    "ascii": "qE9zV@Ki~6v1JZrCe_A_0cDZE",
+    "unicode": "鮋湾쥗뢄硒暗р嵒兂繚"
+  },
+  {
+    "input": "https://example.com:443/",
+    "ascii": "uB~w68",
+    "unicode": "Ɛ棽鑽"
+  },
+  {
+    "input": "http://example.com:80",
+    "ascii": "G4~qb;P",
+    "unicode": "䩺쾲ㄋ"
+  },
+  {
+    "input": "https://example.com:65535/x",
+    "ascii": "vTZKt:Ei2~x,S",
+    "unicode": "ꍳи跤넟嚒"
+  },
+  {
+    "input": "HTTPS://WWW.EXAMPLE.COM/",
+    "ascii": "AAh:NaoZ~sd4a",
+    "unicode": "㐃绌畋Ꮥ拽쌳"
+  },
+  {
+    "input": "hTTp://ExAmPle.OrG/ReadMe.TXT",
+    "ascii": "ABB5cchFhO56~C$-+:3VZV",
+    "unicode": "㐈恱뒺䫟냥կ眹쁉롚"
+  },
+  {
+    "input": "https://EXAMPLE.com.:0443/A%2fb?x=0&x=00&&bare&empty=#",
+    "ascii": "qON_+TmnxV.w~OBOn7;T:xUzdl.GLJohD=wmG=WUs",
+    "unicode": "霜锞飆꼑俭홬杮鋯孌襵榹휲㡚霕ᔬ둛윖"
+  },
+  {
+    "input": "https://example.com?",
+    "ascii": "ukno~cs",
+    "unicode": "Ɛ椴쩇"
+  },
+  {
+    "input": "https://example.com/?",
+    "ascii": "ukf~ucS",
+    "unicode": "Ɛ怓듊"
+  },
+  {
+    "input": "https://example.com/#",
+    "ascii": "ukfkh~J",
+    "unicode": "Ɛ彭ȿ"
+  },
+  {
+    "input": "https://example.com/?#",
+    "ascii": "u562If~2",
+    "unicode": "Ɛ忊끯"
+  },
+  {
+    "input": "https://example.com/?a",
+    "ascii": "u563~0oZ",
+    "unicode": "Ɛ忐ᔍ"
+  },
+  {
+    "input": "https://example.com/?a=&b=&c",
+    "ascii": "vNmPw!CEg~:V",
+    "unicode": "ꍳ嫽謩Ꮙ邱"
+  },
+  {
+    "input": "https://example.com/?q=1&q=1&q=2&q=1",
+    "ascii": "vX~9GiiT34HzrE",
+    "unicode": "빵뽳퓚ᕵ罥꽠"
+  },
+  {
+    "input": "https://example.com/?a=1;b=2&&a=1",
+    "ascii": "vX~8HIjffGQ+KU",
+    "unicode": "빵볥熀ꐤ煛ᗔ"
+  },
+  {
+    "input": "https://example.com/?next=/a/b?c=d",
+    "ascii": "vfaH$G_Wvbg~ZsU8",
+    "unicode": "뫸钸ᘧ锆灬筅旳"
+  },
+  {
+    "input": "https://example.com/a//b/./../c/",
+    "ascii": "viR=logpMPKV~ogT0",
+    "unicode": "뫸鱧䜕ꌖꌜ㨢ᓒ"
+  },
+  {
+    "input": "https://example.com/a%2Fb%2fc%20d+e",
+    "ascii": "vo:lDBqq~PAppKU&-JQh",
+    "unicode": "롻멻碈刈ዏ쇍㜞脻"
+  },
+  {
+    "input": "https://example.com/100%/%zz/%",
+    "ascii": "vsM;t9B=Eib++f~ISGS4Bx",
+    "unicode": "뚞ȸ擪賵껃峜랒啰䝺"
+  },
+  {
+    "input": "https://example.com/~user/(a)/[b]/{c}/|d|/^e^/`f`",
+    "ascii": "v6RueXoCkHyL:JdzoVE3QDIo.@1;yMjqJsQ~4Kc!7",
+    "unicode": "뀫棱㒪깺鏢톲输璖穆챣噙폸ᖿ砱㳈뿀晽"
+  },
+  {
+    "input": "https://example.com/it's/!$&*,;=:@",
+    "ascii": "vu,F+Rl~bcD7lN9~P;x0Ud:M",
+    "unicode": "딭丹ቌ铂䟴㽵鸌鋍䟥쀾"
+  },
+  {
+    "input": "https://example.com/@name/a@b",
+    "ascii": "vb~n:v,DL_X&WLz",
+    "unicode": "빵ꀆᐉ穙㛍儽"
+  },
+  {
+    "input": "https://@example.com/",
+    "ascii": "pf.u~EIkP",
+    "unicode": "밖殍桁ɶ"
+  },
+  {
+    "input": "https://example.com/?mail=someone@example.org",
+    "ascii": "viRlPbr.Gk~kU3_by",
+    "unicode": "뫸钥ኖ餐悩됵䵽"
+  },
+  {
+    "input": "https://bücher.example/straße",
+    "ascii": "sj$;xwOy05QgN+mgd~XoE",
+    "unicode": "낭ꍉኬ묀ꅌ卋诘讻"
+  },
+  {
+    "input": "https://xn--bcher-kva.example/stra%C3%9Fe",
+    "ascii": "@02gCu@o~uNoP=T-5E:hK",
+    "unicode": "ヲ듿銚夣踀溿杸풄쩠"
+  },
+  {
+    "input": "https://例え.テスト/日本語?q=中文",
+    "ascii": "@+ZKtU7=UeHZxLEnWkU=G4kNJTD-=e~F5L",
+    "unicode": "ㄛɏ柇굢陠䀣泐팊衞䄫铳쮾溷䶷"
+  },
+  {
+    "input": "https://xn--r8jz45g.xn--zckzah/",
+    "ascii": "@0@U!-m~+0!7uIM_@vGNqwi",
+    "unicode": "ヮᔁΠᙙ㷲뜖奚㲶僃㡑"
+  },
+  {
+    "input": "https://пример.испытание/страница#раздел",
+    "ascii": "@+bD4g,-=a6;O!4V&x@IwaakWFBvL6PEz9H,3~N5bU",
+    "unicode": "ㄙ崋헛ᑘ껌ᘸ雬꽲㻴씜퀆蠳钬ᖽ뒯䞳켧"
+  },
+  {
+    "input": "https://example.com/日本語/🙂?q=שלום&x=%e4%b8%ad&x=%E4%B8%AD#مرحبا",
+    "ascii": "v-&x7Blpr+Cx$Bq1X~u*dTCwMC&ED12_oCB2YJO@o!,w!MesS2XiRmEn8gSi",
+    "unicode": "깄픢埪昻퇗渜旨㬗尙拝鑼삛䧒됸鋥螷署뻥鵄ꆇ囔흮팗ㄛ"
+  },
+  {
+    "input": "https://example.com/café/café",
+    "ascii": "vo@HEXMDkXLuqX~i4pWP",
+    "unicode": "롻ꐭ鎄䥲韮ᘨ孧㙳"
+  },
+  {
+    "input": "https://example.com/%F0%9F%99%82%EF%BF%BD%00%7F%FF",
+    "ascii": "vqwk3sEl9wydG.zAuD~nn",
+    "unicode": "뚞ƨ揈冓蓛徙崬뜆뭿"
+  },
+  {
+    "input": "https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC",
+    "ascii": "w~C$yrY",
+    "unicode": "ʟ䭜䣘"
+  },
+  {
+    "input": "https://example.com/login?next=https%3A%2F%2Fexample.org%2Fa%3Fb%3Dc%26d%3De",
+    "ascii": "vsPq:!0Fz4C~s;pKO*svu5",
+    "unicode": "뚟䳴襒괣顮瓇䴄鎰ʋ"
+  },
+  {
+    "input": "https://example.com/r?u=https%253A%252F%252Fexample.org%252F",
+    "ascii": "vk-BdrX~Ekp;MwL&;D",
+    "unicode": "롻ᔤ톌붍놩뽞ᖀ需"
+  },
+  {
+    "input": "https://web.archive.org/web/20200101000000/https://example.com/page?id=7",
+    "ascii": "5~ChIg9=;ztuD*IZK",
+    "unicode": "톑ᖁ뉇㺊쫿뙽嘑"
+  },
+  {
+    "input": "https://www.youtube.com/watch?v=aB3dE5fG7hI&t=42s",
+    "ascii": "@mH*jz*WbGBy;I_l;O~Pz",
+    "unicode": "ツе块䈬欴崞幓䲳낛"
+  },
+  {
+    "input": "https://youtu.be/aB3dE5fG7hI?si=Zz9Yy8Xx7Ww6Vv5U",
+    "ascii": "@7GkTQuJdbvWETc~1IEuK_Ofc=6r*5S:ihzbT",
+    "unicode": "ヰცʂ舺뱷其韋鴾ᒚ訌펜頗쵤䡥唛"
+  },
+  {
+    "input": "https://docs.google.com/document/d/1x9Zq0YpT7uVb3NnKk2LmRrSsWwEe4Gg5Hh6Jj8/edit?usp=sharing",
+    "ascii": "u8M!sh@j_yZAd;Ce_B3j4RCd+F5T47.yupGTJKFL6lUw.F~bqR,5+DW",
+    "unicode": "갚爊퇮늀剓됡騊㰉䞾ᕊ쵷矑凖㱬坻駯摠憛窶잒裫뉸魄"
+  },
+  {
+    "input": "https://docs.google.com/spreadsheets/d/1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT1uV2wX3yZ4aB5c/edit#gid=0",
+    "ascii": "u9iRQhVx~X:sPP6tKW1afIG!7@@wjjN&03i&I7,Z4_4Ttf&uDFs@xg3JWLV!t",
+    "unicode": "龿鱸慫떙拭첾㣊鶖伽힟틱檚颙嗐캗覥삔襓欷늰鰹唂潍캟ҕ"
+  },
+  {
+    "input": "https://github.com/example/project/issues/12345#issuecomment-987654321",
+    "ascii": "wu86wAws4gZtByeEyI~R:56s",
+    "unicode": "랡珁쑾䞵酛薗䫠皆理ᘢ"
+  },
+  {
+    "input": "https://github.com/example/project/commit/0123456789abcdef0123456789abcdef01234567",
+    "ascii": "wz7Hs_50&S3J:g~S377Xe!J-j3e2C",
+    "unicode": "땽ᕸ맯綼鿤貙젒奚㦘䎮텇떷"
+  },
+  {
+    "input": "https://example.com/123e4567-e89b-12d3-a456-426614174000",
+    "ascii": "v0j;PvY4:MHC~foadd=Ue6OB:J*D1E",
+    "unicode": "댔쏳录惏蝤큍ጹ맕싈笌屼捷"
+  },
+  {
+    "input": "https://example.com/?token=eyJhbGciOiJub25lIn0.eyJhIjoxfQ.&sig=q7V9_wX3-Zk1",
+    "ascii": "v.CAw!7Q_yFA77EgrSDCEFfs~:=jA&;rv6ad6*aevJ5Tjf$s*K_;,RjQ.mS_J",
+    "unicode": "긗浥㬗䓱䶯傦硓怀獚䃱瞏瞩猅簜芜馓헭畓贌画ケ눗幂䭽縣"
+  },
+  {
+    "input": "https://www.amazon.com/dp/B0EXAMPLE1/ref=sr_1_1?keywords=usb+cable&qid=1700000000&sr=8-1",
+    "ascii": "7N=vLz&KpfRfD.g40hwp~+-r",
+    "unicode": "촓嘗淧褢雘龖穄姍ᔤ犔"
+  },
+  {
+    "input": "https://www.google.com/maps/place/Singapore/@1.3143394,103.7038232,11z/data=!3m1!4b1",
+    "ascii": ".;CAj48QT-w4*:d~W3RV*bJ,BnN6z",
+    "unicode": "핫䚔萟ɨ江뛸涪䟤첽餯勄簇"
+  },
+  {
+    "input": "https://en.wikipedia.org/wiki/Data_compression#Lossless",
+    "ascii": "u@f$r~izy2Rz",
+    "unicode": "ꊕ쐭ɫ運췺"
+  },
+  {
+    "input": "https://www.example.net/2024/05/17/how-to-make-a-good-cup-of-coffee.html",
+    "ascii": "-p.;OIoEO5e~YUDI",
+    "unicode": "զ휼釼坸ʮ页"
+  },
+  {
+    "input": "https://example.com/#:~:text=first%20words,last%20words",
+    "ascii": "vk6fjpf*avfG4~Bu39",
+    "unicode": "뫸輧Ƣ嚚샑Ѵ㻃"
+  },
+  {
+    "input": "https://example.com/#/app/route?tab=2",
+    "ascii": "vX~6O~Y2QSQQHA",
+    "unicode": "빵렁Ꮍ㟕뤹ꁉ"
+  },
+  {
+    "input": "https://startup-check.invalid/q7V9_wX3?x=001#Z",
+    "ascii": "4Cm*IIzA1ffo,Ii,t~hrQRjgwu4uxs",
+    "unicode": "슩鰫ᔇ궧뢱詜뒖瀒贁纑厎㵨"
+  },
+  {
+    "input": "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ascii": "u~4U8zyLfL",
+    "unicode": "쟤Ł燚옪"
+  },
+  {
+    "input": "https://example.com/?term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compression&term=link-compr",
+    "ascii": "vxCw~GK;lx~sV~20*7EN@UF_bh",
+    "unicode": "됅묅㰄웢䊝圊碱ヘᒠ成산"
+  },
+  {
+    "input": "https://example.com/Zx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9-_q7VZx9",
+    "ascii": "v;eTqG+51md289pvy-@E3U~ieUK4+@qdVI8yRwX-QAiDgH;TIeO4NLwKBmdaU3~+m84izibrM2A.YB:Ccyde:X;8OU-.Bqkxw;0~XSL:;q3aQ+w3mmLWvVJe5&Z-6B5Frwq&LA8i.Pjx*yipG;eni6zo,5v+f23s~kyiAl,6-Lwm!0e4qeBBdne-lGVrZSM,&&m3NduHzw*V+l3ug43C:pa+Asg!nq84",
+    "unicode": "龠孪㯞鋯렫壘阬齌舜뤑万㗟㙡聑䝐衁쵳懓컅돝觞뙀哫퉈㣽㶩蓡짻琷仪魷闣䛑蚾䝥얋壇漚䥶㓝湝㿧癔吃떺啇㪨눝魲揃钯켶揚莒㗎黆퉧㘓鐥㻯㚟뗪绦鮑䆙蕣Վ胸堀矶섻曮蠵臷蠹汵빂뙈䣐䔣㕭怮㻻䚭膳읃懑㔣묓쬳몉"
+  },
+  {
+    "input": "https://example.com/?q=%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E4%B8%AD%E",
+    "ascii": "v+,ObHrfAoLtbB$.O7ui0f_MHrXr&mZscoMfOvBIxNM=vyIUijiJvErHLrNSVu7t&V=w:,K:=7S:7RdM.Z8BA7u!;7z7r~lfLvSURWtoxmUc7S$ZbEHFGL@9c798ewa.I",
+    "unicode": "갘뺞켤暡馕댧햕啦蠪䮏䶶횑떿淲嫼㯋讉䶊䚑릛㧂昕깃懓鰢몾靯ꎸᖔ쌴说㦝洪殾ᔀ怏틯뤋ᒠ駟嬊竈雬鰘犼㘧갰獮쪎鰐磸숡筩"
+  },
+  {
+    "input": "https://example.com/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-good-cup-of-coffee/how-to-make-a-",
+    "ascii": "v6q.TN24FnYp+5hZ+W*,Nab98O_TIkz~f+gB;itUPo",
+    "unicode": "뀫㽆㺵脠楺빈冗笪屡쨊긎䟉饛㳿喊讚ᑓ"
+  }
+]

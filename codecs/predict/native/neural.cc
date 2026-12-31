@@ -2,6 +2,7 @@
 #include <array>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "common.h"
@@ -60,6 +61,13 @@ uint64_t Storage(const Layer& layer) {
   return Storage(layer.weights) + Storage(layer.biases) + Storage(layer.shifts);
 }
 
+// First-layer sums of one symbol in one slot, and of leading padding slots.
+struct FirstSums {
+  std::vector<int16_t> embeddings;
+  Layer layer;
+  std::vector<int32_t> placed, padding;
+};
+
 struct Model {
   napi_env env;
   uint32_t context = 0;
@@ -67,8 +75,8 @@ struct Model {
   std::vector<int16_t> embeddings;
   Layer first, second, output;
   std::vector<uint32_t> lut;
-  // First-layer sums of one symbol in one slot, and of leading padding slots.
-  std::vector<int32_t> placed, padding, sums;
+  std::shared_ptr<const FirstSums> known;
+  std::vector<int32_t> sums;
   std::vector<int16_t> hidden_first, hidden_second;
   std::array<int16_t, kSymbols> logits{};
   int64_t external = 0;
@@ -84,7 +92,7 @@ struct Model {
 
   uint64_t StorageBytes() const {
     return Storage(embeddings) + Storage(first) + Storage(second) + Storage(output) +
-           Storage(lut) + Storage(placed) + Storage(padding) + Storage(sums) +
+           Storage(lut) + Storage(sums) +
            Storage(hidden_first) + Storage(hidden_second);
   }
 };
@@ -190,19 +198,34 @@ void AddSymbol(const Model& model, uint32_t slot, uint32_t symbol, int32_t* sums
 // Other bytes are rare in links and would nearly triple the table.
 constexpr uint32_t kFirstPlaced = 33, kPlaced = 94;
 
+// The sums take ten times more memory than the model, so workers share them.
 void PrepareFirstLayer(Model& model) {
+  static std::mutex mutex;
+  static std::weak_ptr<const FirstSums> latest;
+  const std::lock_guard<std::mutex> lock(mutex);
+  model.known = latest.lock();
+  if (model.known && model.known->embeddings == model.embeddings &&
+      model.known->layer.weights == model.first.weights &&
+      model.known->layer.outputs == model.first.outputs) {
+    return;
+  }
   const size_t width = model.first.outputs;
-  model.placed.assign(size_t(model.context) * kPlaced * width, 0);
-  model.padding.assign(size_t(model.context + 1) * width, 0);
+  auto next = std::make_shared<FirstSums>();
+  next->embeddings = model.embeddings;
+  next->layer = model.first;
+  next->placed.assign(size_t(model.context) * kPlaced * width, 0);
+  next->padding.assign(size_t(model.context + 1) * width, 0);
   for (uint32_t slot = 0; slot < model.context; ++slot) {
     for (uint32_t i = 0; i < kPlaced; ++i) {
       AddSymbol(model, slot, kFirstPlaced + i,
-                model.placed.data() + (size_t(slot) * kPlaced + i) * width);
+                next->placed.data() + (size_t(slot) * kPlaced + i) * width);
     }
-    int32_t* next = model.padding.data() + size_t(slot + 1) * width;
-    std::copy_n(next - width, width, next);
-    AddSymbol(model, slot, kSymbols - 1, next);
+    int32_t* padding = next->padding.data() + size_t(slot + 1) * width;
+    std::copy_n(padding - width, width, padding);
+    AddSymbol(model, slot, kSymbols - 1, padding);
   }
+  model.known = next;
+  latest = next;
 }
 
 std::unique_ptr<Model> Parse(napi_env env, Bytes bytes) {
@@ -305,12 +328,12 @@ napi_value Predict(napi_env env, napi_callback_info info) {
     const uint32_t length = static_cast<uint32_t>(std::min<size_t>(text.size, model.context));
     const uint8_t* window = text.data + text.size - length;
     const uint32_t padded = model.context - length;
-    std::copy_n(model.padding.data() + size_t(padded) * width, width, sums);
+    std::copy_n(model.known->padding.data() + size_t(padded) * width, width, sums);
     for (uint32_t i = 0; i < length; ++i) {
       const uint32_t slot = padded + i, index = uint32_t(window[i]) - kFirstPlaced;
       if (index < kPlaced) {
         const int32_t* placed =
-            model.placed.data() + (size_t(slot) * kPlaced + index) * width;
+            model.known->placed.data() + (size_t(slot) * kPlaced + index) * width;
         for (uint32_t j = 0; j < width; ++j) sums[j] += placed[j];
       } else {
         AddSymbol(model, slot, window[i], sums);

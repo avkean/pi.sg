@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { loadMixer } from '../codecs/mixed/assets.mjs';
 import { createMixedPredictor } from '../codecs/mixed/predictor.mjs';
-import { shareContext } from '../codecs/predict/models.mjs';
 import { validate } from '../codecs/core/core.mjs';
 import {
   decodeAsciiMixed,
@@ -20,7 +19,7 @@ import { unescapeMixedPayload } from '../src/mixed-surface.mjs';
 import { createCompressor } from '../src/server-compressor.mjs';
 
 test('mixed predictor and namespaced frames match fixed vectors', () => {
-  const predictor = createMixedPredictor(shareContext());
+  const predictor = createMixedPredictor();
   const input = 'https://example.com/';
   const candidates = predictor.encodeCandidates(input);
   const frames = encodeMixedFrames(
@@ -131,7 +130,7 @@ test('saved mixed links remain exact at both input limits', async () => {
     new URL('../models/context-v1.bin', import.meta.url)
   );
   const compressor = createCompressor(model, { prediction: false });
-  const predictor = createMixedPredictor(shareContext());
+  const predictor = createMixedPredictor();
   compressor.warmup({ decoder: true });
 
   for (const fixture of fixtures) {

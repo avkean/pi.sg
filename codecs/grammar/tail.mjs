@@ -4,7 +4,7 @@ import { createContext } from './context.mjs';
 import {
   createCodec as createSubword,
   buildTrie
-} from '../core/subword/codec.mjs';
+} from '../compact/subword.mjs';
 import {
   byteContexts,
   initialState,

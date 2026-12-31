@@ -14,6 +14,28 @@ import {
   isAsciiMixedPayload,
   isUnicodeMixedPayload
 } from '../codecs/mixed/frame.mjs';
+import { frameMode } from '../codecs/mixed2/frame.mjs';
+
+// These codecs frame each display alphabet themselves.
+const MIXED_FORMATS = {
+  'mixed-v1': { ascii: isAsciiMixedPayload, unicode: isUnicodeMixedPayload },
+  'mixed-v2': {
+    ascii: (payload) => frameMode(payload) === 'ascii',
+    unicode: (payload) =>
+      frameMode(payload) === 'unicode' && payload.normalize('NFC') === payload
+  }
+};
+
+export function isMixedCodec(codec) {
+  return Object.hasOwn(MIXED_FORMATS, codec);
+}
+
+export function isMixedResult({ codec, asciiPayload, unicodePayload }) {
+  return (
+    MIXED_FORMATS[codec].ascii(asciiPayload) &&
+    MIXED_FORMATS[codec].unicode(unicodePayload)
+  );
+}
 
 // A display alphabet is a transport choice, separate from the compressor.
 // Both forms carry the same versioned, checksummed payload.
@@ -28,7 +50,7 @@ export function renderResult(
     throw Error('Unknown link format');
   if (format === 'ascii' && result.asciiAlternative)
     result = { ...result, ...result.asciiAlternative };
-  const mixed = result.codec === 'mixed-v1';
+  const mixed = isMixedCodec(result.codec);
   const asciiPayload = mixed
     ? result.asciiPayload
     : isNativeFrame(result.payload) && typeof result.asciiPayload === 'string'
@@ -39,7 +61,7 @@ export function renderResult(
   if (
     typeof asciiPayload !== 'string' ||
     (mixed
-      ? !isAsciiMixedPayload(asciiPayload)
+      ? !isMixedResult(result)
       : !/^[A-Za-z0-9_-]{6,8192}$/.test(asciiPayload))
   )
     throw Error('Invalid encoded payload');
@@ -70,8 +92,6 @@ export function renderResult(
     }
   }
   if (format === 'compact' && mixed) {
-    if (!isUnicodeMixedPayload(result.unicodePayload))
-      throw Error('Invalid mixed Unicode payload');
     const directUrl = new URL(base.origin + '/' + result.unicodePayload);
     if (
       directUrl.origin !== base.origin ||

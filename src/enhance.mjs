@@ -1,4 +1,4 @@
-import { renderResult } from './surface.mjs';
+import { isMixedCodec, renderResult } from './surface.mjs';
 
 export async function enhance(
   input,
@@ -59,7 +59,7 @@ export async function enhance(
     if (
       typeof result.codec !== 'string' ||
       result.codec.length > 64 ||
-      (result.codec === 'mixed-v1'
+      (isMixedCodec(result.codec)
         ? typeof result.asciiPayload !== 'string' ||
           typeof result.unicodePayload !== 'string' ||
           result.payload !== undefined

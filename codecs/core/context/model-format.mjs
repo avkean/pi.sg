@@ -26,7 +26,15 @@ export function packModel(model) {
   }
   return Uint8Array.from(out);
 }
+// Codecs that read the same bytes share one unpacked copy. Do not change it.
+const unpacked = new WeakMap();
 export function unpackModel(bytes) {
+  let model = unpacked.get(bytes);
+  if (!model) unpacked.set(bytes, (model = unpack(bytes)));
+  return model;
+}
+
+function unpack(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length > 2_000_000)
     throw Error('Invalid model bytes');
   let at = 0;

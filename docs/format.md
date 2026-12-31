@@ -17,6 +17,7 @@ Every encoded link opens a confirmation page. A single `~` after the payload rem
 | `n`: byte context and word prediction                  | `codecs/predict/`                 |
 | `o`: integer neural and byte context prediction        | `codecs/predict/`                 |
 | Mixed v1: fixed mixture with direct radix framing      | `codecs/mixed/`                   |
+| Mixed v2: five predictors and a fixed integer mixer    | `codecs/mixed2/`                  |
 
 The `z/x/y/u/w/n/o` ASCII frames contain a marker and unpadded base64url of a four-byte CRC32 followed by the codec body. CRC32 catches accidental damage; it isn't authentication.
 
@@ -36,7 +37,30 @@ Mixed links use transport space that older Pi versions cannot emit. ASCII starts
 
 The Unicode frame protects the format version, source length, and source bytes with CRC-8/SAE-J1850. The ASCII frame uses a 13-bit CRC with polynomial `0x157f`. Both decoders rebuild the only canonical frame and reject any other spelling. These checks catch accidental damage; they are not authentication.
 
-Keep model bytes, table order, codec settings, and old decoders intact. Several formats verify a link by re-encoding it, so changing an encoder can break existing links too. Use a new marker or version for incompatible changes. Model hashes are in `models/checksums.json`; saved outputs are in `test/fixtures/links.json` and `legacy-links.json`.
+## Mixed v2
+
+Mixed v2 predicts the whole URL one byte at a time, up to an end symbol. Five predictors each give a cost for every possible next byte:
+
+- `ngram`: byte sequences of up to 13 bytes, counted in public links.
+- `match`: repeats of text from earlier in the same URL.
+- `escapes`: percent-encoded text, read as UTF-8 characters.
+- `slug`: words and separators in paths.
+- `hosts`: known domains, and the usual letters of unknown ones.
+
+A small integer mixer combines the costs into one distribution, and an arithmetic coder narrows an interval with it. The code is native, in `codecs/mixed2/native/`, and uses integers only, so every CPU gives the same link. The model files are in `models/mixed-v2/`.
+
+`codecs/mixed2/frame.mjs` turns the interval into a link. There is no marker, version, or length field, so each of these rules is part of the format:
+
+1. The low bits of the URL's CRC-32 pick a slice of the interval: 7 bits for ASCII and 5 for Unicode. They catch accidental damage; they are not authentication.
+2. All valid texts of one length are numbered in digit order. The link is the first text whose number falls inside the slice, at the shortest length where that is likely enough.
+3. A valid ASCII text has at least one `~` and ends in a letter or digit. `~`, `*`, and `_` only follow a letter or digit, because chat apps can read them as formatting elsewhere. It has no `(`, `)`, or `'`, where some apps cut links.
+4. A valid Unicode text has at least one of 1,666 letters that no older format uses. The rest come from the 39,921-character alphabet.
+
+The `~` and the extra letters keep Mixed v2 apart from every older format. A trailing `~` is still removed first and is never part of a Mixed v2 link. The decoder encodes the URL again and rejects any other spelling.
+
+## Changing formats
+
+Keep model bytes, table order, codec settings, and old decoders intact. Several formats verify a link by re-encoding it, so changing an encoder can break existing links too. Use a new marker or version for incompatible changes. Model hashes are in `models/checksums.json`; saved outputs are in `test/fixtures/`.
 
 ## Limits
 
@@ -45,8 +69,9 @@ Keep model bytes, table order, codec settings, and old decoders intact. Several 
 - Dense transport: frames up to 2,048 characters. Longer frames keep the older base64url or Unicode transport.
 - `u`: at most 6,128 body bytes and 128 KiB restored/transformed bytes. Brotli windows are capped at 17 bits; trailing compressed data is rejected.
 - `w`: at most 6,145 body bytes and 4 KiB output. Arithmetic streams must be canonical.
-- `n/o`: at most 2,048 ASCII characters; output is limited to 1,024 and 256 UTF-8 bytes respectively. These remain available as a fallback when mixed encoding cannot finish or the input is too long for it. Fallback search stops by 40 ms and verification by 48 ms.
+- `n/o`: at most 2,048 ASCII characters; output is limited to 1,024 and 256 UTF-8 bytes respectively. These remain available as a fallback when mixed encoding cannot finish or the input is too long for it. Search and verification stop after 18 ms each.
 - Mixed v1: at most 256 UTF-8 bytes of input, 820 Unicode characters, or 2,048 ASCII characters. Search stops after 45 ms. Redirect decoding shares the server's 300 ms deadline. If the encoder runs out of time, Pi keeps an older candidate.
+- Mixed v2: at most 1,024 UTF-8 bytes, 420 Unicode characters, or 1,024 ASCII characters. Encoding and its check stop after 24 ms, and older candidates are still tried after that. Decoding shares the server's 300 ms deadline. One engine serves both workers, one link at a time.
 - Server compression: one worker, four queued jobs, a 150 ms job deadline, and ten admitted requests per second. Redirect decoding has a 300 ms deadline. Workers have a 128 MiB V8 heap budget; native allocations are separate.
 
 The browser keeps its own result if the extra pass is unavailable or doesn't help. Neither server path fetches the destination.

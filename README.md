@@ -26,8 +26,8 @@ Pi tries several compressors and keeps the shortest valid result.
 flowchart TD
     A[Original link] --> B[URL patterns and repeated text]
     A --> C[Extra compression, if enabled]
-    C --> D[URL and text predictor]
-    C --> E[Small neural predictor]
+    C --> D[Known domains, words and text]
+    C --> E[Repeats in the link]
     D --> F[Combine predictions]
     E --> F
     F --> G[Arithmetic coding]
@@ -38,7 +38,7 @@ flowchart TD
 
 The browser compressors look for common URL parts and repeated text. They work without sending your link anywhere.
 
-On the server, two predictors estimate what comes next in the URL. One uses common domains, words, and URL patterns; the other is a small neural model. Pi combines their predictions for each byte. Arithmetic coding then uses fewer bits for the bytes they predict well.
+On the server, five predictors estimate what comes next in the URL. They know common domains, words, short pieces of text, and percent-encoded characters, and they notice repeats inside the link. Pi combines their predictions for each byte. Arithmetic coding then uses fewer bits for the bytes they predict well.
 
 Pi packs those bits directly into the link's characters to avoid wasting space. Longer links, or requests that take too long, can use the other compressors instead. The models are fixed files that come with Pi and don't learn from submitted links.
 
@@ -75,4 +75,4 @@ If you're upgrading an existing installation, follow the [rollout steps](docs/pr
 
 See [production notes](docs/production.md) for server limits, rollback steps, and optional bot protection. The exact link formats are documented in [format notes](docs/format.md). Credits and licenses are in [NOTICE.md](NOTICE.md).
 
-Pi is released under the [MIT License](LICENSE).
+Pi is released under the [MIT License](LICENSE). The model files in `models/mixed-v2/` are under CC BY-SA 4.0, as explained in [NOTICE.md](NOTICE.md).

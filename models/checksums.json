@@ -12,5 +12,11 @@
   "models/mixed-v1/gate-full.json": "53bf68f4c111ec4d18afbcf1c1432b50f2bd2b30826b495ef88c1c9fb1530302",
   "models/mixed-v1/gate-tail.json": "133eb05e02db213f3bae7614e0f4f1a9994d8564121d3a28eb0e7ce7c9df0e95",
   "models/mixed-v1/log2-q24.le.bin": "c76f992333e50964daa5bc6159e845668f8253b483dac1aca8bbf39b25b0dc0d",
-  "models/mixed-v1/tanh-q15.le.bin": "3b43865c4257803ad94902d58acf32d5642fa12287b714283b92d242a37ed031"
+  "models/mixed-v1/tanh-q15.le.bin": "3b43865c4257803ad94902d58acf32d5642fa12287b714283b92d242a37ed031",
+  "models/mixed-v2/escapes.bin": "1f952c2782e8f985b6cf1bfbc35766f1874905481fee02664fe10be0330b91c5",
+  "models/mixed-v2/hosts.bin": "0f2aeedb46ddf27c33108cc97dbf662e9b58af28a8481cd237e2853c78c0d5a0",
+  "models/mixed-v2/match.bin": "62d6446e77a6b333b0a8c9f4eff68338af3dc9f6b640f4f8ee0ce314c2d4970d",
+  "models/mixed-v2/mix.bin": "c17764394418ee1deabb8bd9bd0d1cec517a261be434e3215b9a945114044c73",
+  "models/mixed-v2/ngram.bin": "7f421ac5e6d0bf206c8b422f0853e1542406cf5593370f507484ee559d103736",
+  "models/mixed-v2/slug.bin": "8eac873699a6daeda944cf75b186e96ca177e0d41872dc37cf16c04f84c6fdf3"
 }

@@ -1,11 +1,8 @@
 import { Worker } from 'node:worker_threads';
 import { performance } from 'node:perf_hooks';
 import { validate } from '../codecs/core/core.mjs';
-import { shareContext } from '../codecs/predict/models.mjs';
-import {
-  isAsciiMixedPayload,
-  isUnicodeMixedPayload
-} from '../codecs/mixed/frame.mjs';
+import { loadMixed2 } from '../codecs/mixed2/codec.mjs';
+import { isMixedCodec, isMixedResult } from './surface.mjs';
 export const MAX_SERVER_INPUT_BYTES = 32 * 1024;
 
 export class CompressionError extends Error {
@@ -17,19 +14,12 @@ export class CompressionError extends Error {
 }
 
 function validCandidate(candidate) {
-  if (
-    typeof candidate?.codec !== 'string' ||
-    candidate.codec.length > 64 ||
-    (candidate.codec !== 'mixed-v1' && typeof candidate.payload !== 'string')
-  )
+  if (typeof candidate?.codec !== 'string' || candidate.codec.length > 64)
     return false;
-  if (candidate.codec === 'mixed-v1')
-    return (
-      isAsciiMixedPayload(candidate.asciiPayload) &&
-      isUnicodeMixedPayload(candidate.unicodePayload) &&
-      candidate.payload === undefined
-    );
+  if (isMixedCodec(candidate.codec))
+    return candidate.payload === undefined && isMixedResult(candidate);
   return (
+    typeof candidate.payload === 'string' &&
     /^[A-Za-z0-9_-]{6,8192}$/.test(candidate.payload) &&
     candidate.asciiPayload === undefined &&
     candidate.unicodePayload === undefined
@@ -126,9 +116,9 @@ export async function createCompressionPool({
     });
     let worker;
     try {
+      loadMixed2();
       worker = new Worker(workerURL, {
         execArgv: [],
-        workerData: { sharedContext: shareContext() },
         resourceLimits: {
           maxOldGenerationSizeMb: 112,
           maxYoungGenerationSizeMb: 16,

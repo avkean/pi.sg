@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createPredictor } from '../codecs/predict/codec.mjs';
-import { readModel, shareContext } from '../codecs/predict/models.mjs';
+import { readModel } from '../codecs/predict/models.mjs';
 import { fromBase64, toBase64 } from '../codecs/core/bytes.mjs';
 
 const fixtures = JSON.parse(
   readFileSync(new URL('fixtures/predict-links.json', import.meta.url))
 );
-const codec = createPredictor(shareContext());
+const codec = createPredictor();
 
 test('prediction formats match saved independent frames', (t) => {
   t.mock.method(performance, 'now', () => 0);

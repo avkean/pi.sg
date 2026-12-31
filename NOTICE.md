@@ -10,4 +10,12 @@ The server predictors use 300,000 URL records from [FineWeb](https://huggingface
 
 The word and bigram counts are derived from [text8](https://mattmahoney.net/dc/textdata.html), prepared by Matt Mahoney from English Wikipedia's March 2006 dump. Credit belongs to the Wikipedia contributors and Matt Mahoney. The source text's applicable Wikimedia licenses remain unchanged; these files contain word frequencies, not articles. The text8 input has SHA-256 `6e890197040d37d85beb962ae1f041ff1d9a9ca8d20c7d99c85027eebf51dca7`.
 
+Mixed v2 (`models/mixed-v2/`) is built from links only, not from the posts or pages around them. Identifiers and rare entries were removed. It uses the FineWeb records above, the first million domains of the same Majestic Million list, and these sources:
+
+- Links in questions, answers, and comments by [Stack Exchange](https://stackexchange.com/) contributors, under [CC BY-SA](https://stackoverflow.com/help/licensing). They come from the [data dump](https://archive.org/details/stackexchange) for [Android Enthusiasts](https://android.stackexchange.com), [Webmasters](https://webmasters.stackexchange.com), [Photography](https://photo.stackexchange.com), and [Travel](https://travel.stackexchange.com), and from [stack-exchange-preferences](https://huggingface.co/datasets/HuggingFaceH4/stack-exchange-preferences), revision `c7bda74048748f55749cd663c3d8d1025a841fd9`.
+- Links from [Hacker News](https://news.ycombinator.com/), taken from [open-index/hacker-news](https://huggingface.co/datasets/open-index/hacker-news), revision `c54ced5973b95d80cd934b8921f44ec8d87c3cd1`, under [ODC-BY 1.0](https://opendatacommons.org/licenses/by/1-0/).
+- `escapes.bin` only: samples of [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) and FineWeb link records by Hugging Face, under ODC-BY 1.0, and article titles from Wikimedia's [pageview files](https://dumps.wikimedia.org/other/pageviews/), under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Because part of this comes from Stack Exchange, the files in `models/mixed-v2/` are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) instead of the MIT license. The code that reads them is still MIT.
+
 All deployed models are fixed files checked against `models/checksums.json`. Submitted links are never added to them.

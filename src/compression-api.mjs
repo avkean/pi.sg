@@ -1,5 +1,5 @@
 import { MAX_SERVER_INPUT_BYTES } from './compression-pool.mjs';
-import { renderResult } from './surface.mjs';
+import { isMixedCodec, renderResult } from './surface.mjs';
 
 // One process-wide budget: no IP addresses, input strings or results are kept.
 export function createCompressionAPI({
@@ -97,14 +97,13 @@ export function createCompressionAPI({
       }
       if (!best) return send(req, res, 204);
       // Return only the link representation, never echo the submitted address.
-      const result =
-        best.codec === 'mixed-v1'
-          ? {
-              codec: best.codec,
-              asciiPayload: best.asciiPayload,
-              unicodePayload: best.unicodePayload
-            }
-          : { codec: best.codec, payload: best.asciiPayload };
+      const result = isMixedCodec(best.codec)
+        ? {
+            codec: best.codec,
+            asciiPayload: best.asciiPayload,
+            unicodePayload: best.unicodePayload
+          }
+        : { codec: best.codec, payload: best.asciiPayload };
       send(req, res, 200, JSON.stringify(result), {
         'Content-Type': 'application/json; charset=utf-8'
       });

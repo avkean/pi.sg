@@ -62,22 +62,10 @@ export function buildTrie(tokens) {
   return nodes;
 }
 
-export function createCodec(
-  model,
-  { maxInputBytes = MAX_INPUT_BYTES, canonical = true } = {}
-) {
-  if (
-    ![FORMAT, 'pi-subword-arithmetic-1'].includes(model.format) ||
-    model.total !== TOTAL ||
-    model.contexts !== CONTEXT_COUNT
-  )
-    throw new Error('Unsupported subword model');
-  if (
-    !Number.isInteger(maxInputBytes) ||
-    maxInputBytes < 0 ||
-    maxInputBytes > MAX_INPUT_BYTES
-  )
-    throw new RangeError('Input limit');
+// The tables are large and never change, so codecs for one model share them.
+const prepared = new WeakMap();
+function prepare(model) {
+  if (prepared.has(model)) return prepared.get(model);
   const tokens = model.tokens.map(unbinary),
     specials = makeSpecials(model.specials),
     eof = tokens.length,
@@ -114,6 +102,28 @@ export function createCodec(
       throw new Error('Frequency total mismatch');
     return { cumulative, lookup, costs, frequency: Uint32Array.from(row) };
   });
+  const parts = { tokens, specials, eof, count, trie, tables };
+  prepared.set(model, parts);
+  return parts;
+}
+
+export function createCodec(
+  model,
+  { maxInputBytes = MAX_INPUT_BYTES, canonical = true } = {}
+) {
+  if (
+    ![FORMAT, 'pi-subword-arithmetic-1'].includes(model.format) ||
+    model.total !== TOTAL ||
+    model.contexts !== CONTEXT_COUNT
+  )
+    throw new Error('Unsupported subword model');
+  if (
+    !Number.isInteger(maxInputBytes) ||
+    maxInputBytes < 0 ||
+    maxInputBytes > MAX_INPUT_BYTES
+  )
+    throw new RangeError('Input limit');
+  const { tokens, specials, eof, count, trie, tables } = prepare(model);
   function tokenize(bytes, strategy = 'dp') {
     if (!(bytes instanceof Uint8Array))
       throw new TypeError('Expected Uint8Array');

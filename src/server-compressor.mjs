@@ -14,6 +14,12 @@ import {
   verifyEncodedMixedFrames
 } from '../codecs/mixed/frame.mjs';
 import { createMixedPredictor } from '../codecs/mixed/predictor.mjs';
+import { loadMixed2, MAX_MIXED2_BYTES } from '../codecs/mixed2/codec.mjs';
+import {
+  decodeFrame,
+  encodeFrame,
+  frameMode
+} from '../codecs/mixed2/frame.mjs';
 import { unescapeMixedPayload } from './mixed-surface.mjs';
 
 const MIXED_GOLDEN = [
@@ -29,9 +35,22 @@ const MIXED_GOLDEN = [
   }
 ];
 
+const MIXED2_GOLDEN = [
+  {
+    input: 'https://example.com/',
+    ascii: 'ttN~o',
+    unicode: 'წꑠ'
+  },
+  {
+    input: 'https://startup-check.invalid/q7V9_wX3?x=001#Z',
+    ascii: '4Cm*IIzA1ffo,Ii,t~hrQRjgwu4uxs',
+    unicode: '슩鰫ᔇ궧뢱詜뒖瀒贁纑厎㵨'
+  }
+];
+
 export function createCompressor(
   modelBytes,
-  { sharedContext, prediction = true } = {}
+  { prediction = true, mixed2 = false } = {}
 ) {
   const unicode = createUnicodeCodec(modelBytes),
     grammar = loadGrammar(modelBytes);
@@ -39,10 +58,12 @@ export function createCompressor(
   let browser,
     predictor,
     mixed,
-    mixedVerified = false;
+    mixedVerified = false,
+    mixed2Verified = false;
   const getBrowser = () => (browser ??= createBrowserCompressor(modelBytes));
-  const getPredictor = () => (predictor ??= createPredictor(sharedContext));
-  const getMixed = () => (mixed ??= createMixedPredictor(sharedContext));
+  const getPredictor = () => (predictor ??= createPredictor());
+  const getMixed = () => (mixed ??= createMixedPredictor());
+
   function decodeOld(payload, options) {
     const ascii = unwrapPayload(payload);
     if (typeof ascii === 'string' && (ascii[0] === 'n' || ascii[0] === 'o'))
@@ -71,7 +92,33 @@ export function createCompressor(
     }
   }
 
+  // Returns null when the payload is an older format.
+  function decodeMixed2(payload, options) {
+    let text;
+    try {
+      text = unescapeMixedPayload(payload);
+    } catch {
+      return null;
+    }
+    const mode = frameMode(text);
+    if (!mode) return null;
+    const codec = loadMixed2();
+    try {
+      const bytes = decodeFrame(mode, text, codec.decode, options);
+      const input = new TextDecoder('utf-8', {
+        fatal: true,
+        ignoreBOM: true
+      }).decode(bytes);
+      validate(input);
+      return input;
+    } finally {
+      codec.forget();
+    }
+  }
+
   function decode(payload, options = {}) {
+    const newer = decodeMixed2(payload, options);
+    if (newer !== null) return newer;
     const supplied = payload;
     try {
       return decodeOld(payload, options);
@@ -98,7 +145,8 @@ export function createCompressor(
     }
   }
 
-  function encodeMixed(input, raw, started) {
+  function encodeMixed(input, raw) {
+    const started = performance.now();
     const candidates = getMixed().encodeCandidates(input, {
       deadline: started + 36
     });
@@ -126,14 +174,39 @@ export function createCompressor(
     };
   }
 
+  function encodeMixed2(input, raw, options) {
+    const codec = loadMixed2();
+    try {
+      const interval = codec.encode(raw, options);
+      const asciiPayload = encodeFrame('ascii', raw, interval, options);
+      const unicodePayload = encodeFrame('unicode', raw, interval, options);
+      // Both frames hold the same interval, so one full decode covers the model.
+      if (decodeMixed2(unicodePayload, options) !== input)
+        throw Error('Extra compression exactness check failed');
+      return { codec: 'mixed-v2', asciiPayload, unicodePayload };
+    } finally {
+      codec.forget();
+    }
+  }
+
   function encodeAdditional(input) {
-    const started = performance.now();
     const raw = validate(input);
     if (raw.length > 32 * 1024) return [];
     const candidates = [];
+    if (mixed2 && raw.length <= MAX_MIXED2_BYTES) {
+      try {
+        candidates.push(
+          encodeMixed2(input, raw, { deadline: performance.now() + 24 })
+        );
+      } catch (error) {
+        // A very unusual URL can need more characters than a frame allows.
+        if (!isPredictionDeadline(error) && !(error instanceof RangeError))
+          throw error;
+      }
+    }
     if (prediction && raw.length <= 256) {
       try {
-        const candidate = encodeMixed(input, raw, started);
+        const candidate = encodeMixed(input, raw);
         if (candidate) candidates.push(candidate);
       } catch (error) {
         if (!isPredictionDeadline(error)) throw error;
@@ -167,12 +240,13 @@ export function createCompressor(
       const predictor = getPredictor();
       try {
         const candidate = predictor.encode(input, {
-          deadline: Math.min(started + 40, performance.now() + 18)
+          deadline: performance.now() + 18
         });
         if (candidate) {
           if (
-            predictor.decode(candidate.payload, { deadline: started + 48 }) !==
-            input
+            predictor.decode(candidate.payload, {
+              deadline: performance.now() + 18
+            }) !== input
           )
             throw Error('Extra compression exactness check failed');
           candidates.push(candidate);
@@ -232,7 +306,23 @@ export function createCompressor(
     mixedVerified = true;
   }
 
+  function verifyMixed2Model() {
+    if (mixed2Verified) return;
+    for (const { input, ascii, unicode } of MIXED2_GOLDEN) {
+      const made = encodeMixed2(input, validate(input), {});
+      if (
+        made.asciiPayload !== ascii ||
+        made.unicodePayload !== unicode ||
+        decode(ascii) !== input ||
+        decode(unicode) !== input
+      )
+        throw new Error('Mixed v2 model self-check failed');
+    }
+    mixed2Verified = true;
+  }
+
   function warmup({ decoder = false } = {}) {
+    verifyMixed2Model();
     if (decoder) {
       getBrowser();
       // Loading the legacy models can exceed a request's deadline.

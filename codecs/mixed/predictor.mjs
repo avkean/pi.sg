@@ -10,7 +10,7 @@ import { createMixedTails } from './tails.mjs';
 const require = createRequire(import.meta.url);
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-export function createMixedPredictor(shared) {
+export function createMixedPredictor() {
   const {
     budget,
     domains,
@@ -19,7 +19,7 @@ export function createMixedPredictor(shared) {
     words,
     nativeContext,
     nativeNeural
-  } = loadPredictionModels(shared);
+  } = loadPredictionModels();
 
   // Both routes, and the check after decoding, see the same bytes before each
   // symbol. Cleared after each link so no submitted URL stays in memory.

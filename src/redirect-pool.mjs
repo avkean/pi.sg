@@ -3,8 +3,9 @@ import { performance } from 'node:perf_hooks';
 import { isNativeFrame } from './native-frame.mjs';
 import { isDense, isDenseWide } from './dense.mjs';
 import { recoverCanonical } from './wide.mjs';
-import { shareContext } from '../codecs/predict/models.mjs';
+import { loadMixed2 } from '../codecs/mixed2/codec.mjs';
 import { isMixedInput } from '../codecs/mixed/frame.mjs';
+import { frameMode } from '../codecs/mixed2/frame.mjs';
 
 export class RedirectError extends Error {
   constructor(code) {
@@ -120,9 +121,9 @@ export async function createRedirectPool({
     });
     let worker;
     try {
+      loadMixed2();
       worker = new Worker(workerURL, {
         execArgv: [],
-        workerData: { sharedContext: shareContext() },
         resourceLimits: {
           maxOldGenerationSizeMb: 112,
           maxYoungGenerationSizeMb: 16,
@@ -192,6 +193,7 @@ export async function createRedirectPool({
       (!/^[A-Za-z0-9_-]{6,8192}$/.test(payload) &&
         !isDense(payload) &&
         !isDenseWide(payload) &&
+        !frameMode(payload) &&
         !isWideInput(payload) &&
         !isNativeFrame(payload) &&
         !isMixedInput(payload))
