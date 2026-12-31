@@ -1,5 +1,5 @@
 import { readModel } from '../predict/models.mjs';
-import { loadFixedGate } from './gate.mjs';
+import { packFixedGate } from './gate.mjs';
 
 function readTable(path, entries, width) {
   const bytes = readModel(path);
@@ -16,17 +16,18 @@ function readTable(path, entries, width) {
   return table;
 }
 
-export function loadMixedGates() {
-  const tables = {
-    log2Q24: readTable('models/mixed-v1/log2-q24.le.bin', 65537, 4),
-    tanhQ15: readTable('models/mixed-v1/tanh-q15.le.bin', 65537, 2)
-  };
-  const gates = {};
-  for (const mode of ['tail', 'full']) {
+export function loadMixer(native) {
+  const [tail, full] = ['tail', 'full'].map((mode) => {
     const model = JSON.parse(readModel(`models/mixed-v1/gate-${mode}.json`));
     if (model.scoringMode !== mode)
       throw new Error('Mixed model identity mismatch');
-    gates[mode] = loadFixedGate(model, tables);
-  }
-  return gates;
+    return packFixedGate(model);
+  });
+  native.load(
+    readTable('models/mixed-v1/log2-q24.le.bin', 65537, 4),
+    readTable('models/mixed-v1/tanh-q15.le.bin', 65537, 2),
+    tail,
+    full
+  );
+  return native.mix;
 }

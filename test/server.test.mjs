@@ -763,6 +763,24 @@ test('aborting active work forgets its result without restarting the worker', as
   }
 });
 
+test('a job that expires after waiting in the queue does not restart the worker', async () => {
+  const pool = await createRedirectPool({
+    workerURL: fixtureWorker,
+    deadlineMs: 150
+  });
+  try {
+    const before = JSON.parse(await pool.decode('quick_')).threadId;
+    const [, late] = await Promise.allSettled([
+      pool.decode('slow__'),
+      pool.decode('slow__')
+    ]);
+    assert.equal(late.reason?.code, 'DEADLINE');
+    assert.equal(JSON.parse(await pool.decode('quick_')).threadId, before);
+  } finally {
+    await pool.close();
+  }
+});
+
 test('worker exit rejects its current job but replacement handles queued work', async () => {
   const pool = await createRedirectPool({
     workerURL: fixtureWorker,

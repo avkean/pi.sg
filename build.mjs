@@ -26,7 +26,7 @@ if (
   (process.platform !== 'linux' || process.arch !== 'x64')
 )
   throw Error('The forced AVX2 backend requires Linux x64.');
-for (const name of ['context', 'neural']) {
+for (const name of ['context', 'neural', 'mixer']) {
   execFileSync(
     process.env.CXX || 'c++',
     [

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { loadMixer } from '../codecs/mixed/assets.mjs';
 import { createMixedPredictor } from '../codecs/mixed/predictor.mjs';
 import { shareContext } from '../codecs/predict/models.mjs';
 import { validate } from '../codecs/core/core.mjs';
@@ -98,6 +100,27 @@ test('mixed predictor and namespaced frames match fixed vectors', () => {
     decodeAsciiMixed(frames.ascii.payload + 'A', predictor, () => false)
   );
   assert.throws(() => unescapeMixedPayload('%2Fhealth'));
+});
+
+test('native mixer rejects invalid arguments and models', () => {
+  const mixer = createRequire(import.meta.url)('../dist/mixer.node');
+  const log2 = new Uint32Array(65537);
+  const tanh = new Uint16Array(65537);
+  assert.throws(() => mixer.load());
+  assert.throws(() =>
+    mixer.load(log2, tanh, new Int32Array(1), new Int32Array(1))
+  );
+  const row = () => new Float64Array(257).fill(1 / 257);
+  const call = (controls, cdf) =>
+    mixer.mix(controls, row(), row(), null, row(), row(), row(), row(), cdf);
+  loadMixer(mixer);
+  const cdf = new Uint32Array(258);
+  call(new Float64Array(13), cdf);
+  assert.ok(cdf[257] >= 257 && cdf[257] <= 65536);
+  assert.throws(() => call(new Float64Array(12), cdf));
+  assert.throws(() => call(new Float64Array(13), new Uint32Array(257)));
+  assert.throws(() => call(new Float64Array(13).fill(4), cdf));
+  assert.throws(() => call(new Float64Array(13).fill(NaN), cdf));
 });
 
 test('saved mixed links remain exact at both input limits', async () => {

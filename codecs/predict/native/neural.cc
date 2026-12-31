@@ -1,13 +1,8 @@
 #include <algorithm>
 #include <array>
-#include <cstring>
 #include <limits>
 #include <memory>
 #include <vector>
-
-#if defined(__linux__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-#include <immintrin.h>
-#endif
 
 #include "common.h"
 
@@ -47,13 +42,13 @@ struct Reader {
   }
 };
 
+// Each input's weights are stored together so silent inputs can be skipped.
 struct Layer {
   uint32_t inputs = 0;
   uint32_t outputs = 0;
   std::vector<int8_t> weights;
   std::vector<int32_t> biases;
   std::vector<uint8_t> shifts;
-  bool narrow = true;
 };
 
 template <typename T>
@@ -72,7 +67,9 @@ struct Model {
   std::vector<int16_t> embeddings;
   Layer first, second, output;
   std::vector<uint32_t> lut;
-  std::vector<int16_t> input, hidden_first, hidden_second;
+  // First-layer sums of one symbol in one slot, and of leading padding slots.
+  std::vector<int32_t> placed, padding, sums;
+  std::vector<int16_t> hidden_first, hidden_second;
   std::array<int16_t, kSymbols> logits{};
   int64_t external = 0;
 
@@ -87,7 +84,8 @@ struct Model {
 
   uint64_t StorageBytes() const {
     return Storage(embeddings) + Storage(first) + Storage(second) + Storage(output) +
-           Storage(lut) + Storage(input) + Storage(hidden_first) + Storage(hidden_second);
+           Storage(lut) + Storage(placed) + Storage(padding) + Storage(sums) +
+           Storage(hidden_first) + Storage(hidden_second);
   }
 };
 
@@ -117,7 +115,7 @@ Layer ReadLayer(Reader& reader, uint32_t outputs, uint32_t inputs,
   const uint8_t* weights = reader.Take(weight_count);
   layer.weights.resize(weight_count);
   for (size_t i = 0; i < weight_count; ++i) {
-    layer.weights[i] =
+    layer.weights[i % inputs * outputs + i / inputs] =
         static_cast<int8_t>(int16_t(weights[i]) - (weights[i] & 0x80 ? 256 : 0));
   }
   const uint8_t* biases = reader.Take(size_t(outputs) * 4);
@@ -131,14 +129,80 @@ Layer ReadLayer(Reader& reader, uint32_t outputs, uint32_t inputs,
     if (layer.shifts[i] > 30) throw Error{"Invalid neural shift"};
     uint64_t bound = 0;
     for (uint32_t j = 0; j < inputs; ++j) {
-      const int32_t weight = layer.weights[size_t(i) * inputs + j];
+      const int32_t weight = layer.weights[size_t(j) * outputs + i];
       bound += uint64_t(weight < 0 ? -weight : weight) * bounds[j];
     }
     // Sum of absolute products bounds every partial sum, including SIMD groups.
-    // The frozen model passes this test for every row of all three layers.
-    if (bound > uint64_t(std::numeric_limits<int32_t>::max())) layer.narrow = false;
+    if (bound > uint64_t(std::numeric_limits<int32_t>::max())) {
+      throw Error{"Neural layer exceeds 32-bit sums"};
+    }
   }
   return layer;
+}
+
+#if defined(__linux__) && defined(__x86_64__) &&                                      \
+    (defined(__GNUC__) || defined(__clang__)) && !defined(PI_NEURAL_FORCE_SCALAR)
+#define PI_NEURAL_AVX2 1
+#endif
+
+inline __attribute__((always_inline)) void AddColumnsGeneric(const Layer& layer,
+                                                             uint32_t first, uint32_t count,
+                                                             const int16_t* input,
+                                                             int32_t* sums) {
+  const uint32_t outputs = layer.outputs;
+  for (uint32_t j = 0; j < count; ++j) {
+    const int16_t value = input[j];
+    if (!value) continue;
+    const int8_t* weights = layer.weights.data() + size_t(first + j) * outputs;
+    for (uint32_t i = 0; i < outputs; ++i) sums[i] += int16_t(weights[i]) * value;
+  }
+}
+
+#if defined(PI_NEURAL_AVX2)
+__attribute__((target("avx2"))) void AddColumnsAvx2(const Layer& layer, uint32_t first,
+                                                    uint32_t count, const int16_t* input,
+                                                    int32_t* sums) {
+  AddColumnsGeneric(layer, first, count, input, sums);
+}
+
+bool HasAvx2() {
+  static const bool available = __builtin_cpu_supports("avx2");
+#if defined(PI_NEURAL_FORCE_AVX2)
+  if (!available) throw Error{"AVX2 is unavailable"};
+#endif
+  return available;
+}
+#endif
+
+void AddColumns(const Layer& layer, uint32_t first, uint32_t count, const int16_t* input,
+                int32_t* sums) {
+#if defined(PI_NEURAL_AVX2)
+  if (HasAvx2()) return AddColumnsAvx2(layer, first, count, input, sums);
+#endif
+  AddColumnsGeneric(layer, first, count, input, sums);
+}
+
+void AddSymbol(const Model& model, uint32_t slot, uint32_t symbol, int32_t* sums) {
+  AddColumns(model.first, slot * model.embedding, model.embedding,
+             model.embeddings.data() + size_t(symbol) * model.embedding, sums);
+}
+
+// Other bytes are rare in links and would nearly triple the table.
+constexpr uint32_t kFirstPlaced = 33, kPlaced = 94;
+
+void PrepareFirstLayer(Model& model) {
+  const size_t width = model.first.outputs;
+  model.placed.assign(size_t(model.context) * kPlaced * width, 0);
+  model.padding.assign(size_t(model.context + 1) * width, 0);
+  for (uint32_t slot = 0; slot < model.context; ++slot) {
+    for (uint32_t i = 0; i < kPlaced; ++i) {
+      AddSymbol(model, slot, kFirstPlaced + i,
+                model.placed.data() + (size_t(slot) * kPlaced + i) * width);
+    }
+    int32_t* next = model.padding.data() + size_t(slot + 1) * width;
+    std::copy_n(next - width, width, next);
+    AddSymbol(model, slot, kSymbols - 1, next);
+  }
 }
 
 std::unique_ptr<Model> Parse(napi_env env, Bytes bytes) {
@@ -179,6 +243,8 @@ std::unique_ptr<Model> Parse(napi_env env, Bytes bytes) {
   model->second = ReadLayer(reader, second, first, bounds);
   bounds.assign(second, 8191);
   model->output = ReadLayer(reader, kSymbols, second, bounds);
+  PrepareFirstLayer(*model);
+  model->sums.resize(std::max<size_t>({first, second, kSymbols}));
   const uint8_t* lut = reader.Take(size_t(8193) * 4);
   model->lut.resize(8193);
   for (size_t i = 0; i < model->lut.size(); ++i) model->lut[i] = Read32(lut + i * 4);
@@ -186,7 +252,6 @@ std::unique_ptr<Model> Parse(napi_env env, Bytes bytes) {
   if (!model->lut[0]) throw Error{"Invalid neural lookup table"};
   if (reader.at != bytes.size) throw Error{"Invalid neural model length"};
 
-  model->input.resize(size_t(context) * embedding);
   model->hidden_first.resize(first);
   model->hidden_second.resize(second);
   return model;
@@ -211,104 +276,18 @@ napi_value Load(napi_env env, napi_callback_info info) {
   });
 }
 
-int16_t Activate(int64_t sum, int32_t bias, uint8_t shift, bool relu) {
-  // Widen rounding and bias addition even when the dot product fits int32.
-  const int64_t divisor = int64_t{1} << shift;
-  const int64_t rounded = (sum >= 0 ? sum + divisor / 2 : sum - divisor / 2) / divisor;
+int16_t Activate(int32_t sum, int32_t bias, uint8_t shift, bool relu) {
+  // Round half away from zero. The largest sum plus half still fits uint32.
+  const uint32_t magnitude = sum < 0 ? 0U - uint32_t(sum) : uint32_t(sum);
+  const int64_t rounded = (magnitude + ((1U << shift) >> 1)) >> shift;
+  const int64_t value = (sum < 0 ? -rounded : rounded) + bias;
   return static_cast<int16_t>(
-      std::clamp<int64_t>(rounded + bias, relu ? 0 : -32767, relu ? 8191 : 32767));
+      std::clamp<int64_t>(value, relu ? 0 : -32767, relu ? 8191 : 32767));
 }
 
-template <typename Accumulator>
-void Linear(const Layer& layer, const int16_t* input, int16_t* output, bool relu) {
+void Finish(const Layer& layer, const int32_t* sums, int16_t* output, bool relu) {
   for (uint32_t i = 0; i < layer.outputs; ++i) {
-    Accumulator sum = 0;
-    const int8_t* weights = layer.weights.data() + size_t(i) * layer.inputs;
-    for (uint32_t j = 0; j < layer.inputs; ++j) {
-      sum += int32_t(weights[j]) * input[j];
-    }
-    output[i] = Activate(sum, layer.biases[i], layer.shifts[i], relu);
-  }
-}
-
-#if defined(__linux__) && defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-__attribute__((target("avx2"))) void LinearAvx2(const Layer& layer, const int16_t* input,
-                                                int16_t* output, bool relu) {
-  // Reuse each input load across four rows. The validated absolute-product
-  // bound covers every lane sum and the horizontal reductions.
-  uint32_t i = 0;
-  for (; i + 4 <= layer.outputs; i += 4) {
-    const int8_t* weights = layer.weights.data() + size_t(i) * layer.inputs;
-    __m256i sums[4] = {_mm256_setzero_si256(), _mm256_setzero_si256(),
-                       _mm256_setzero_si256(), _mm256_setzero_si256()};
-    uint32_t j = 0;
-    for (; j + 16 <= layer.inputs; j += 16) {
-      const __m256i values =
-          _mm256_loadu_si256(reinterpret_cast<const __m256i*>(input + j));
-      for (uint32_t row = 0; row < 4; ++row) {
-        const __m128i packed = _mm_loadu_si128(
-            reinterpret_cast<const __m128i*>(weights + size_t(row) * layer.inputs + j));
-        const __m256i wide = _mm256_cvtepi8_epi16(packed);
-        sums[row] = _mm256_add_epi32(sums[row], _mm256_madd_epi16(wide, values));
-      }
-    }
-    for (uint32_t row = 0; row < 4; ++row) {
-      __m128i combined = _mm_add_epi32(_mm256_castsi256_si128(sums[row]),
-                                       _mm256_extracti128_si256(sums[row], 1));
-      combined = _mm_hadd_epi32(combined, combined);
-      combined = _mm_hadd_epi32(combined, combined);
-      int32_t sum = _mm_cvtsi128_si32(combined);
-      for (uint32_t tail = j; tail < layer.inputs; ++tail) {
-        sum += int32_t(weights[size_t(row) * layer.inputs + tail]) * input[tail];
-      }
-      output[i + row] = Activate(sum, layer.biases[i + row], layer.shifts[i + row], relu);
-    }
-  }
-  for (; i < layer.outputs; ++i) {
-    const int8_t* weights = layer.weights.data() + size_t(i) * layer.inputs;
-    __m256i sums = _mm256_setzero_si256();
-    uint32_t j = 0;
-    for (; j + 16 <= layer.inputs; j += 16) {
-      const __m128i packed =
-          _mm_loadu_si128(reinterpret_cast<const __m128i*>(weights + j));
-      const __m256i wide = _mm256_cvtepi8_epi16(packed);
-      const __m256i values =
-          _mm256_loadu_si256(reinterpret_cast<const __m256i*>(input + j));
-      sums = _mm256_add_epi32(sums, _mm256_madd_epi16(wide, values));
-    }
-    __m128i combined =
-        _mm_add_epi32(_mm256_castsi256_si128(sums), _mm256_extracti128_si256(sums, 1));
-    combined = _mm_hadd_epi32(combined, combined);
-    combined = _mm_hadd_epi32(combined, combined);
-    int32_t sum = _mm_cvtsi128_si32(combined);
-    for (; j < layer.inputs; ++j) sum += int32_t(weights[j]) * input[j];
-    output[i] = Activate(sum, layer.biases[i], layer.shifts[i], relu);
-  }
-}
-#endif
-
-void Linear(const Layer& layer, const int16_t* input, int16_t* output, bool relu) {
-  if (layer.narrow) {
-#if defined(PI_NEURAL_FORCE_SCALAR)
-    Linear<int32_t>(layer, input, output, relu);
-    return;
-#elif defined(PI_NEURAL_FORCE_AVX2)
-    static const bool avx2 = __builtin_cpu_supports("avx2");
-    if (!avx2) throw Error{"AVX2 is unavailable"};
-    LinearAvx2(layer, input, output, relu);
-    return;
-#elif defined(__linux__) && defined(__x86_64__) && \
-    (defined(__GNUC__) || defined(__clang__))
-    static const bool avx2 = __builtin_cpu_supports("avx2");
-    if (avx2) {
-      LinearAvx2(layer, input, output, relu);
-      return;
-    }
-#endif
-    Linear<int32_t>(layer, input, output, relu);
-  } else {
-    // With at most 2048 inputs, even 128 * 32768 per term fits int64 easily.
-    Linear<int64_t>(layer, input, output, relu);
+    output[i] = Activate(sums[i], layer.biases[i], layer.shifts[i], relu);
   }
 }
 
@@ -321,17 +300,29 @@ napi_value Predict(napi_env env, napi_callback_info info) {
     if (!addon.model) throw Error{"No neural model loaded"};
     Model& model = *addon.model;
     // Calls are synchronous and worker-local, so scratch storage can be reused.
-    for (uint32_t i = 0; i < model.context; ++i) {
-      const size_t distance = model.context - i;
-      const uint32_t symbol =
-          text.size < distance ? 256 : text.data[text.size - distance];
-      std::memcpy(model.input.data() + size_t(i) * model.embedding,
-                  model.embeddings.data() + size_t(symbol) * model.embedding,
-                  size_t(model.embedding) * sizeof(int16_t));
+    int32_t* sums = model.sums.data();
+    const uint32_t width = model.first.outputs;
+    const uint32_t length = static_cast<uint32_t>(std::min<size_t>(text.size, model.context));
+    const uint8_t* window = text.data + text.size - length;
+    const uint32_t padded = model.context - length;
+    std::copy_n(model.padding.data() + size_t(padded) * width, width, sums);
+    for (uint32_t i = 0; i < length; ++i) {
+      const uint32_t slot = padded + i, index = uint32_t(window[i]) - kFirstPlaced;
+      if (index < kPlaced) {
+        const int32_t* placed =
+            model.placed.data() + (size_t(slot) * kPlaced + index) * width;
+        for (uint32_t j = 0; j < width; ++j) sums[j] += placed[j];
+      } else {
+        AddSymbol(model, slot, window[i], sums);
+      }
     }
-    Linear(model.first, model.input.data(), model.hidden_first.data(), true);
-    Linear(model.second, model.hidden_first.data(), model.hidden_second.data(), true);
-    Linear(model.output, model.hidden_second.data(), model.logits.data(), false);
+    Finish(model.first, sums, model.hidden_first.data(), true);
+    std::fill_n(sums, model.second.outputs, 0);
+    AddColumns(model.second, 0, width, model.hidden_first.data(), sums);
+    Finish(model.second, sums, model.hidden_second.data(), true);
+    std::fill_n(sums, kSymbols, 0);
+    AddColumns(model.output, 0, model.output.inputs, model.hidden_second.data(), sums);
+    Finish(model.output, sums, model.logits.data(), false);
     const int32_t maximum = *std::max_element(model.logits.begin(), model.logits.end());
     std::array<uint32_t, kSymbols> values;
     uint64_t sum = 0;

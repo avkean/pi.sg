@@ -47,23 +47,16 @@ export async function createRedirectPool({
     terminations = new Set();
   const failure = (code) => new RedirectError(code);
 
-  function settle(job, error, decoded) {
-    if (!job || job.settled) return;
-    job.settled = true;
-    job.signal?.removeEventListener('abort', job.abort);
-    if (error) job.reject(error);
-    else job.resolve(decoded);
-  }
-
   function finish(job, error, decoded) {
-    if (!job || job.released) return;
-    job.released = true;
+    if (!job) return;
     clearTimeout(job.timer);
+    clearTimeout(job.workTimer);
     job.signal?.removeEventListener('abort', job.abort);
     const index = queue.indexOf(job);
     if (index !== -1) queue.splice(index, 1);
     if (current?.job === job) current.job = null;
-    settle(job, error, decoded);
+    if (error) job.reject(error);
+    else job.resolve(decoded);
   }
 
   function rejectQueue(error) {
@@ -98,6 +91,11 @@ export async function createRedirectPool({
         continue;
       }
       slot.job = job;
+      // Time spent queued is the caller's limit, not a sign of a stuck worker.
+      job.workTimer = setTimeout(
+        () => retire(slot, failure('DEADLINE'), true),
+        deadlineMs
+      );
       try {
         slot.worker.postMessage({
           id: job.id,
@@ -172,9 +170,6 @@ export async function createRedirectPool({
       }
       const job = slot.job;
       if (!slot.ready || !job || message?.id !== job.id) return failed();
-      if (performance.now() >= job.expires) {
-        return retire(slot, failure('DEADLINE'), true);
-      }
       if (message.type === 'decoded' && typeof message.decoded === 'string') {
         finish(job, null, message.decoded);
       } else if (message.type === 'timeout') {
@@ -213,20 +208,14 @@ export async function createRedirectPool({
         resolve,
         reject,
         signal,
-        expires: performance.now() + deadlineMs,
-        settled: false,
-        released: false
+        expires: performance.now() + deadlineMs
       };
       const cancel = (code) => {
-        const active = current?.job === job;
-        const error = failure(code);
-        if (active && code === 'ABORTED') {
-          settle(job, error);
-        } else {
-          finish(job, error);
-          if (active) retire(current, error, true);
-          else dispatch();
-        }
+        // Leave active work to finish. Restarting the worker takes it away
+        // from everyone else while the models reload.
+        if (current?.job === job) return job.reject(failure(code));
+        finish(job, failure(code));
+        dispatch();
       };
       job.timer = setTimeout(() => cancel('DEADLINE'), deadlineMs);
       job.abort = () => cancel('ABORTED');

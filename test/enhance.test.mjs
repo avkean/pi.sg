@@ -10,6 +10,7 @@ const workerURL = new URL(
  import {parentPort,threadId} from 'node:worker_threads';
  parentPort.on('message',({id,input})=>{
  if(input==='https://hang.example/')Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0);
+  if(input==='https://slow.example/')Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100);
   if(input==='https://crash.example/')process.exit(1);
   if(input==='https://fail.example/'){
    parentPort.postMessage({id,type:'failed'});
@@ -65,20 +66,42 @@ test('extra compression has a hard deadline and four queued jobs; a stopped work
   }
 });
 
-test('extra compression cancellation removes pending work and closing releases the worker', async () => {
+test('extra compression cancellation keeps the worker and closing releases it', async () => {
   const pool = await createCompressionPool({ workerURL, deadlineMs: 1000 });
   try {
-    const controller = new AbortController(),
-      job = pool.encode('https://hang.example/', { signal: controller.signal });
-    const stopped = assert.rejects(job, code('ABORTED'));
-    controller.abort();
-    await stopped;
-    assert.equal((await pool.encode('https://example.com/')).length, 1);
+    const before = await pool.encode('https://example.com/');
+    const active = new AbortController(),
+      queued = new AbortController();
+    const stopped = [active, queued].map((controller) =>
+      assert.rejects(
+        pool.encode('https://slow.example/', { signal: controller.signal }),
+        code('ABORTED')
+      )
+    );
+    queued.abort();
+    active.abort();
+    await Promise.all(stopped);
+    assert.deepEqual(await pool.encode('https://example.com/'), before);
   } finally {
     await pool.close();
     await pool.close();
   }
   await assert.rejects(pool.encode('https://example.com/'), code('CLOSED'));
+});
+
+test('a job that expires after waiting in the queue does not restart the encoder', async () => {
+  const pool = await createCompressionPool({ workerURL, deadlineMs: 150 });
+  try {
+    const before = await pool.encode('https://example.com/');
+    const [, late] = await Promise.allSettled([
+      pool.encode('https://slow.example/'),
+      pool.encode('https://slow.example/')
+    ]);
+    assert.equal(late.reason?.code, 'DEADLINE');
+    assert.deepEqual(await pool.encode('https://example.com/'), before);
+  } finally {
+    await pool.close();
+  }
 });
 
 test('client extra pass uses same-origin POST without cookies and renders the selected format', async () => {

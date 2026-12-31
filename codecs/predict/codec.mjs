@@ -1,42 +1,17 @@
-import { createRequire } from 'node:module';
-import { unpackModel } from '../core/context/model-format.mjs';
-import { openDomainPool } from '../grammar/domain-format.mjs';
 import { validate } from '../core/core.mjs';
 import { seal, verify, toBase64, fromBase64 } from '../core/bytes.mjs';
-import { readModel, contextBytes } from './models.mjs';
+import { loadPredictionModels } from './shared.mjs';
 import { createDomains } from './domains.mjs';
-import { createLanguageTails } from './language.mjs';
 import { createNeuralTails } from './neural.mjs';
-import { loadWords } from './words.mjs';
 import { describe } from '../compact/arithmetic.mjs';
 import { isPredictionDeadline } from './deadline.mjs';
 
-const require = createRequire(import.meta.url);
 const textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export function createPredictor(shared) {
-  const context = unpackModel(readModel('models/context-v1.bin'));
-  const domains = openDomainPool(
-    readModel('codecs/grammar/models/majestic-262144-pool.bin')
-  );
-  const meta = JSON.parse(
-    readModel('codecs/grammar/models/majestic-262144-meta.json')
-  );
-  const nativeContext = require('../../dist/context.node');
-  const nativeNeural = require('../../dist/neural.node');
-  nativeContext.load(contextBytes(shared));
-  nativeNeural.load(readModel('models/predict-v1/neural.bin'));
-  const contextScratch = new Float64Array(257),
-    neuralScratch = new Float64Array(257);
-  const budget = { expires: Infinity };
-  const language = createLanguageTails(
-    context,
-    loadWords(),
-    {
-      predict: (bytes) => nativeContext.predict(bytes, contextScratch)
-    },
-    budget
-  );
+  const { budget, domains, meta, language, nativeNeural } =
+    loadPredictionModels(shared);
+  const neuralScratch = new Float64Array(257);
   const statistical = createDomains(domains, meta, language, 1024);
   const neural = createDomains(
     domains,

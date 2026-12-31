@@ -93,6 +93,8 @@ export function createCompressor(
         ? decodeUnicodeMixed(payload, getMixed(), accepts, options)
         : decodeAsciiMixed(payload, getMixed(), accepts, options);
       return result.input;
+    } finally {
+      mixed?.forget();
     }
   }
 

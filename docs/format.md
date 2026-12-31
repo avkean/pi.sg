@@ -47,6 +47,6 @@ Keep model bytes, table order, codec settings, and old decoders intact. Several 
 - `w`: at most 6,145 body bytes and 4 KiB output. Arithmetic streams must be canonical.
 - `n/o`: at most 2,048 ASCII characters; output is limited to 1,024 and 256 UTF-8 bytes respectively. These remain available as a fallback when mixed encoding cannot finish or the input is too long for it. Fallback search stops by 40 ms and verification by 48 ms.
 - Mixed v1: at most 256 UTF-8 bytes of input, 820 Unicode characters, or 2,048 ASCII characters. Search stops after 45 ms. Redirect decoding shares the server's 300 ms deadline. If the encoder runs out of time, Pi keeps an older candidate.
-- Server compression: one worker, four queued jobs, a 55 ms job deadline, and ten admitted requests per second. Redirect decoding has a 300 ms deadline. Workers have a 128 MiB V8 heap budget; native allocations are separate.
+- Server compression: one worker, four queued jobs, a 150 ms job deadline, and ten admitted requests per second. Redirect decoding has a 300 ms deadline. Workers have a 128 MiB V8 heap budget; native allocations are separate.
 
 The browser keeps its own result if the extra pass is unavailable or doesn't help. Neither server path fetches the destination.

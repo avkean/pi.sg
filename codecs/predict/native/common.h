@@ -109,19 +109,24 @@ inline Bytes GetBuffer(napi_env env, napi_value value, napi_ref prototype) {
   return {static_cast<const uint8_t*>(data), size};
 }
 
-inline double* GetOutput(napi_env env, napi_value value) {
+template <typename T>
+T* GetArray(napi_env env, napi_value value, napi_typedarray_type expected, size_t length) {
   bool typed = false;
   Check(napi_is_typedarray(env, value, &typed));
-  if (!typed) throw Error{"Expected a Float64Array(257)", true};
+  if (!typed) throw Error{"Expected a typed array", true};
   napi_typedarray_type type;
-  size_t length = 0;
+  size_t size = 0;
   void* data = nullptr;
-  Check(napi_get_typedarray_info(env, value, &type, &length, &data, nullptr, nullptr));
-  if (type != napi_float64_array || length != kSymbols || !data ||
-      reinterpret_cast<uintptr_t>(data) % alignof(double) != 0) {
-    throw Error{"Expected a Float64Array(257)", true};
+  Check(napi_get_typedarray_info(env, value, &type, &size, &data, nullptr, nullptr));
+  if (type != expected || size != length || !data ||
+      reinterpret_cast<uintptr_t>(data) % alignof(T) != 0) {
+    throw Error{"Unexpected typed array", true};
   }
-  return static_cast<double*>(data);
+  return static_cast<T*>(data);
+}
+
+inline double* GetOutput(napi_env env, napi_value value) {
+  return GetArray<double>(env, value, napi_float64_array, kSymbols);
 }
 
 inline uint16_t Read16(const uint8_t* data) {

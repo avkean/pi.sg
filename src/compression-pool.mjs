@@ -40,7 +40,7 @@ function validCandidate(candidate) {
 // The 128 MiB V8 heap budget does not include Node's native allocations.
 export async function createCompressionPool({
   workerURL = new URL('./compression-worker.mjs', import.meta.url),
-  deadlineMs = 55,
+  deadlineMs = 150,
   startupTimeoutMs = 10_000,
   maxQueue = 4
 } = {}) {
@@ -60,16 +60,16 @@ export async function createCompressionPool({
     terminations = new Set();
   const failure = (code) => new CompressionError(code);
 
-  function finish(job, error, decoded) {
-    if (!job || job.settled) return;
-    job.settled = true;
+  function finish(job, error, candidates) {
+    if (!job) return;
     clearTimeout(job.timer);
+    clearTimeout(job.workTimer);
     job.signal?.removeEventListener('abort', job.abort);
     const index = queue.indexOf(job);
     if (index !== -1) queue.splice(index, 1);
     if (current?.job === job) current.job = null;
     if (error) job.reject(error);
-    else job.resolve(decoded);
+    else job.resolve(candidates);
   }
 
   function rejectQueue(error) {
@@ -104,6 +104,11 @@ export async function createCompressionPool({
         continue;
       }
       slot.job = job;
+      // Time spent queued is the caller's limit, not a sign of a stuck worker.
+      job.workTimer = setTimeout(
+        () => retire(slot, failure('DEADLINE'), true),
+        deadlineMs
+      );
       try {
         slot.worker.postMessage({ id: job.id, input: job.input });
       } catch {
@@ -171,9 +176,6 @@ export async function createCompressionPool({
       }
       const job = slot.job;
       if (!slot.ready || !job || message?.id !== job.id) return failed();
-      if (performance.now() >= job.expires) {
-        return retire(slot, failure('DEADLINE'), true);
-      }
       if (
         message.type === 'encoded' &&
         Array.isArray(message.candidates) &&
@@ -216,14 +218,14 @@ export async function createCompressionPool({
         resolve,
         reject,
         signal,
-        expires: performance.now() + deadlineMs,
-        settled: false
+        expires: performance.now() + deadlineMs
       };
       const cancel = (code) => {
-        const active = current?.job === job;
+        // Leave active work to finish. Restarting the worker takes it away
+        // from everyone else while the models reload.
+        if (current?.job === job) return job.reject(failure(code));
         finish(job, failure(code));
-        if (active) retire(current, failure(code), true);
-        else dispatch();
+        dispatch();
       };
       job.timer = setTimeout(() => cancel('DEADLINE'), deadlineMs);
       job.abort = () => cancel('ABORTED');

@@ -221,3 +221,6 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
+
+// Someone may have pasted a link before this script finished loading.
+if (input.value) changed(true);

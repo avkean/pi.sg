@@ -1,40 +1,51 @@
 import { createRequire } from 'node:module';
-import { unpackModel } from '../core/context/model-format.mjs';
 import { validate } from '../core/core.mjs';
-import { openDomainPool } from '../grammar/domain-format.mjs';
 import { createDomains } from '../predict/domains.mjs';
-import { contextBytes, readModel } from '../predict/models.mjs';
-import { loadWords } from '../predict/words.mjs';
+import { loadPredictionModels } from '../predict/shared.mjs';
 import { checkPredictionDeadline } from '../predict/deadline.mjs';
 import { describe } from '../compact/arithmetic.mjs';
-import { loadMixedGates } from './assets.mjs';
+import { loadMixer } from './assets.mjs';
 import { createMixedTails } from './tails.mjs';
 
 const require = createRequire(import.meta.url);
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export function createMixedPredictor(shared) {
-  const context = unpackModel(readModel('models/context-v1.bin'));
-  const domains = openDomainPool(
-    readModel('codecs/grammar/models/majestic-262144-pool.bin')
-  );
-  const meta = JSON.parse(
-    readModel('codecs/grammar/models/majestic-262144-meta.json')
-  );
-  const nativeContext = require('../../dist/context.node');
-  const nativeNeural = require('../../dist/neural.node');
-  nativeContext.load(contextBytes(shared));
-  nativeNeural.load(readModel('models/predict-v1/neural.bin'));
-  const contextScratch = new Float64Array(257);
-  const neuralScratch = new Float64Array(257);
-  const budget = { expires: Infinity };
-  const tails = createMixedTails(
-    context,
-    loadWords(),
-    { predict: (bytes) => nativeContext.predict(bytes, contextScratch) },
-    { predict: (bytes) => nativeNeural.predict(bytes, neuralScratch) },
+  const {
     budget,
-    loadMixedGates()
+    domains,
+    meta,
+    language,
+    words,
+    nativeContext,
+    nativeNeural
+  } = loadPredictionModels(shared);
+
+  // Both routes, and the check after decoding, see the same bytes before each
+  // symbol. Cleared after each link so no submitted URL stays in memory.
+  const seen = new Map();
+  function predict(history) {
+    const key = history.toString('latin1');
+    let result = seen.get(key);
+    if (!result) {
+      result = {
+        fresh: nativeContext.predict(
+          history.subarray(-8),
+          new Float64Array(257)
+        ),
+        predicted: nativeNeural.predict(history, new Float64Array(257))
+      };
+      seen.set(key, result);
+    }
+    return result;
+  }
+
+  const tails = createMixedTails(
+    language,
+    words,
+    predict,
+    loadMixer(require('../../dist/mixer.node')),
+    budget
   );
   const codec = createDomains(domains, meta, tails, 256, {
     captureTrace: true
@@ -65,6 +76,7 @@ export function createMixedPredictor(shared) {
       checkPredictionDeadline(deadline);
       return candidates;
     } finally {
+      seen.clear();
       budget.expires = Infinity;
     }
   }
@@ -73,6 +85,7 @@ export function createMixedPredictor(shared) {
     if (typeof source?.bit !== 'function')
       throw new Error('Invalid mixed prediction source');
     checkPredictionDeadline(deadline);
+    seen.clear();
     budget.expires = deadline;
     try {
       const result = codec.decodeRational(source);
@@ -85,5 +98,9 @@ export function createMixedPredictor(shared) {
     }
   }
 
-  return Object.freeze({ encodeCandidates, decodeRational });
+  return Object.freeze({
+    encodeCandidates,
+    decodeRational,
+    forget: () => seen.clear()
+  });
 }
